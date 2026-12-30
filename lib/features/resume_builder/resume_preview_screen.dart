@@ -45,6 +45,9 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final owner = widget.resume.name.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final fileName = '${appName}_${owner.isEmpty ? 'Resume' : owner}.pdf';
+
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
@@ -81,10 +84,19 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
             child: PdfPreview(
               key: ValueKey(selectedTemplate),
               build: generatePdf,
-              pdfFileName:
-                  '${appName}_${widget.resume.name.isEmpty ? "Resume" : widget.resume.name.replaceAll(RegExp(r"[^a-zA-Z0-9_-]"), "_")}.pdf',
-              allowPrinting: true,
-              allowSharing: true,
+              // The preview's own buttons have no names for screen readers.
+              allowPrinting: false,
+              allowSharing: false,
+              actions: [
+                PdfPrintAction(
+                  jobName: fileName,
+                  icon: const Icon(Icons.print, semanticLabel: 'Print'),
+                ),
+                PdfShareAction(
+                  filename: fileName,
+                  icon: const Icon(Icons.share, semanticLabel: 'Share PDF'),
+                ),
+              ],
               canChangePageFormat: false,
               canChangeOrientation: false,
               initialPageFormat: PdfPageFormat.a4,

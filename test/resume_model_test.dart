@@ -54,4 +54,41 @@ void main() {
 
     expect(copy.toJson(), {...original.toJson(), 'title': 'Renamed'});
   });
+
+  test('every section and unusual text survive the round-trip', () {
+    final odd = sample().copyWith(
+      summary: 'Quotes " and \\ and \t tabs 👩‍💻 മലയാളം',
+      experience: [
+        for (var i = 0; i < 50; i++)
+          Experience(company: 'C$i', description: 'x' * 5000),
+      ],
+    );
+    expect(roundTrip(odd).toJson(), odd.toJson());
+  });
+
+  test('fields that are missing, null or unknown are tolerated', () {
+    final resume = ResumeData.fromJson({
+      'name': 'Asha',
+      'email': null,
+      'education': null,
+      'experience': [
+        {'company': 'Acme', 'future': true},
+      ],
+      'future': {'a': 1},
+    });
+    expect(resume.name, 'Asha');
+    expect(resume.email, '');
+    expect(resume.education, isEmpty);
+    expect(resume.experience.single.company, 'Acme');
+    expect(resume.experience.single.role, '');
+  });
+
+  test('an entry is empty only when all of it is blank', () {
+    expect(const Experience(company: ' ', role: '\n').isEmpty, isTrue);
+    expect(const Experience(description: 'x').isEmpty, isFalse);
+    expect(const Education(year: '2025').isEmpty, isFalse);
+    expect(const Project().isEmpty, isTrue);
+    expect(const Certification(issuer: 'I').isEmpty, isFalse);
+    expect(const LanguageSkill(level: 'Fluent').isEmpty, isFalse);
+  });
 }

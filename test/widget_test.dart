@@ -116,4 +116,17 @@ void main() {
     expect(saved.templateIndex, 2);
     expect(saved.createdAt, original.createdAt);
   });
+
+  testWidgets('screen readers can find print and share', (tester) async {
+    final handle = tester.ensureSemantics();
+    await openResumesTab(tester, MemoryRepository([resumeNamed('Backend')]));
+    await tester.tap(find.text('Backend'));
+    // The preview renders a PDF and never settles in a test.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.bySemanticsLabel('Print'), findsOneWidget);
+    expect(find.bySemanticsLabel('Share PDF'), findsOneWidget);
+    handle.dispose();
+  });
 }
