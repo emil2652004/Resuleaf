@@ -1,0 +1,451 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'resume_model.dart';
+export 'resume_model.dart';
+
+const Color appBackground = Color(0xFF080B16);
+const Color appSurface = Color(0xFF11182B);
+const Color appBlue = Color(0xFF657BFF);
+const Color appMuted = Color(0xFF929BB5);
+
+class ResumeBuilderScreen extends StatefulWidget {
+  const ResumeBuilderScreen({super.key});
+
+  @override
+  State<ResumeBuilderScreen> createState() => _ResumeBuilderScreenState();
+}
+
+class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
+  final _formKey = GlobalKey<FormState>();
+
+  final name = TextEditingController();
+  final email = TextEditingController();
+  final phone = TextEditingController();
+  final location = TextEditingController();
+  final linkedin = TextEditingController();
+  final summary = TextEditingController();
+  final skills = TextEditingController();
+
+  final List<Map<String, TextEditingController>> education = [];
+  final List<Map<String, TextEditingController>> experience = [];
+  final List<Map<String, TextEditingController>> projects = [];
+  final List<Map<String, TextEditingController>> certifications = [];
+  final List<Map<String, TextEditingController>> languages = [];
+
+  @override
+  void initState() {
+    super.initState();
+    addEducation();
+    addExperience();
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    email.dispose();
+    phone.dispose();
+    location.dispose();
+    linkedin.dispose();
+    summary.dispose();
+    skills.dispose();
+    _disposeEntries(education);
+    _disposeEntries(experience);
+    _disposeEntries(projects);
+    _disposeEntries(certifications);
+    _disposeEntries(languages);
+    super.dispose();
+  }
+
+  void _disposeEntries(List<Map<String, TextEditingController>> entries) {
+    for (final entry in entries) {
+      for (final controller in entry.values) {
+        controller.dispose();
+      }
+    }
+  }
+
+  void addEducation() {
+    setState(() {
+      education.add({
+        'institution': TextEditingController(),
+        'degree': TextEditingController(),
+        'year': TextEditingController(),
+      });
+    });
+  }
+
+  void addExperience() {
+    setState(() {
+      experience.add({
+        'company': TextEditingController(),
+        'role': TextEditingController(),
+        'description': TextEditingController(),
+      });
+    });
+  }
+
+  void removeEntry(
+    List<Map<String, TextEditingController>> entries,
+    int index,
+  ) {
+    if (entries.length == 1) return;
+
+    setState(() {
+      for (final controller in entries[index].values) {
+        controller.dispose();
+      }
+      entries.removeAt(index);
+    });
+  }
+
+  void saveResume() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final result = ResumeData(
+      name: name.text.trim(),
+      email: email.text.trim(),
+      phone: phone.text.trim(),
+      location: location.text.trim(),
+      linkedin: linkedin.text.trim(),
+      summary: summary.text.trim(),
+      skills: skills.text.trim(),
+      education: education
+          .map(
+            (entry) => {
+              for (final key in entry.keys) key: entry[key]!.text.trim(),
+            },
+          )
+          .toList(),
+      experience: experience
+          .map(
+            (entry) => {
+              for (final key in entry.keys) key: entry[key]!.text.trim(),
+            },
+          )
+          .toList(),
+      projects: readEntries(projects),
+      certifications: readEntries(certifications),
+      languages: readEntries(languages),
+    );
+
+    Navigator.pop(context, result);
+  }
+
+  List<Map<String, String>> readEntries(
+    List<Map<String, TextEditingController>> entries,
+  ) {
+    return entries
+        .map((e) => {for (final k in e.keys) k: e[k]!.text.trim()})
+        .where((e) => e.values.any((v) => v.isNotEmpty))
+        .toList();
+  }
+
+  List<Widget> optionalSection(
+    String heading,
+    String item,
+    IconData icon,
+    List<Map<String, TextEditingController>> entries,
+    Map<String, String> labels,
+  ) {
+    return [
+      const SizedBox(height: 18),
+      sectionHeader(heading, icon),
+      const SizedBox(height: 15),
+      for (var i = 0; i < entries.length; i++)
+        KeyedSubtree(
+          key: ObjectKey(entries[i]),
+          child: entryCard(
+            title: '$item ${i + 1}',
+            onRemove: () {
+              final entry = entries[i];
+              setState(() => entries.removeAt(i));
+              _disposeEntries([entry]);
+            },
+            children: [
+              for (final k in labels.keys) field(labels[k]!, entries[i][k]!),
+            ],
+          ),
+        ),
+      addButton('Add $item', () {
+        setState(
+          () => entries.add({
+            for (final k in labels.keys) k: TextEditingController(),
+          }),
+        );
+      }),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: appBackground,
+      appBar: AppBar(
+        backgroundColor: appBackground,
+        title: const Text(
+          'Create Resume',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          TextButton(onPressed: saveResume, child: const Text('Save')),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Let’s build your future.',
+                style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 7),
+              const Text(
+                'Add your details to create a professional resume.',
+                style: TextStyle(color: appMuted),
+              ),
+
+              const SizedBox(height: 25),
+
+              sectionHeader('Personal Information', Icons.person_outline),
+              const SizedBox(height: 15),
+
+              field('Full Name', name, required: true),
+              field(
+                'Email Address',
+                email,
+                keyboard: TextInputType.emailAddress,
+                required: true,
+              ),
+              field(
+                'Phone Number',
+                phone,
+                keyboard: TextInputType.phone,
+                required: true,
+              ),
+              field('Location', location),
+              field('LinkedIn Profile URL', linkedin),
+
+              const SizedBox(height: 18),
+
+              sectionHeader('Professional Summary', Icons.subject),
+              const SizedBox(height: 15),
+              field(
+                'Write a short professional introduction',
+                summary,
+                maxLines: 5,
+              ),
+
+              const SizedBox(height: 18),
+
+              sectionHeader('Education', Icons.school_outlined),
+              const SizedBox(height: 15),
+
+              ...List.generate(education.length, (index) {
+                final entry = education[index];
+                return entryCard(
+                  title: 'Education ${index + 1}',
+                  onRemove: education.length > 1
+                      ? () => removeEntry(education, index)
+                      : null,
+                  children: [
+                    field('Institution', entry['institution']!),
+                    field('Degree / Qualification', entry['degree']!),
+                    field('Graduation Year', entry['year']!),
+                  ],
+                );
+              }),
+
+              addButton('Add Education', addEducation),
+
+              const SizedBox(height: 18),
+
+              sectionHeader('Work Experience', Icons.work_outline),
+              const SizedBox(height: 15),
+
+              ...List.generate(experience.length, (index) {
+                final entry = experience[index];
+                return entryCard(
+                  title: 'Experience ${index + 1}',
+                  onRemove: experience.length > 1
+                      ? () => removeEntry(experience, index)
+                      : null,
+                  children: [
+                    field('Company Name', entry['company']!),
+                    field('Job Title', entry['role']!),
+                    field(
+                      'Responsibilities and achievements',
+                      entry['description']!,
+                      maxLines: 4,
+                    ),
+                  ],
+                );
+              }),
+
+              addButton('Add Experience', addExperience),
+
+              const SizedBox(height: 18),
+
+              sectionHeader('Skills', Icons.psychology_outlined),
+              const SizedBox(height: 15),
+              field('Enter skills separated by commas', skills, maxLines: 3),
+
+              ...optionalSection('Projects', 'Project', Icons.code, projects, {
+                'title': 'Project Title',
+                'link': 'Project Link',
+                'description': 'Description',
+              }),
+              ...optionalSection(
+                'Certifications',
+                'Certification',
+                Icons.verified_outlined,
+                certifications,
+                {
+                  'name': 'Certification Name',
+                  'issuer': 'Issued By',
+                  'year': 'Year',
+                },
+              ),
+              ...optionalSection(
+                'Languages',
+                'Language',
+                Icons.translate,
+                languages,
+                {'name': 'Language', 'level': 'Proficiency (e.g. Fluent)'},
+              ),
+
+              const SizedBox(height: 28),
+
+              FilledButton.icon(
+                onPressed: saveResume,
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('Save Resume'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: appBlue,
+                  minimumSize: const Size(double.infinity, 55),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 30),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget sectionHeader(String title, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, color: appBlue, size: 22),
+        const SizedBox(width: 10),
+        Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+      ],
+    );
+  }
+
+  Widget field(
+    String label,
+    TextEditingController controller, {
+    int maxLines = 1,
+    bool required = false,
+    TextInputType keyboard = TextInputType.text,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextFormField(
+        controller: controller,
+        maxLines: maxLines,
+        keyboardType: keyboard,
+        style: const TextStyle(fontSize: 14),
+        validator: required
+            ? (value) => value == null || value.trim().isEmpty
+                  ? 'Please enter $label'
+                  : null
+            : null,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: const TextStyle(color: appMuted),
+          filled: true,
+          fillColor: appSurface,
+          contentPadding: const EdgeInsets.all(17),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF252E48)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFF252E48)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: appBlue, width: 1.5),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget entryCard({
+    required String title,
+    required List<Widget> children,
+    VoidCallback? onRemove,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: appSurface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: const Color(0xFF252E48)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              if (onRemove != null)
+                IconButton(
+                  onPressed: onRemove,
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.redAccent,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget addButton(String title, VoidCallback onPressed) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.add),
+      label: Text(title),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: appBlue,
+        minimumSize: const Size(double.infinity, 48),
+        side: const BorderSide(color: appBlue),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      ),
+    );
+  }
+}
