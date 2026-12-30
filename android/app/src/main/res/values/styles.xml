@@ -2,9 +2,10 @@
 <!-- The app is always dark, so there is no separate version for night mode:
      it would also win over values-v31. -->
 <resources>
-    <!-- While the process is starting. Removed when Flutter draws its first frame. -->
+    <!-- While the process is starting. Removed when Flutter draws its first frame.
+         No logo: lib/features/splash animates it from an empty screen. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowBackground">@color/background</item>
     </style>
     <!-- Behind the Flutter UI while it is running. -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">

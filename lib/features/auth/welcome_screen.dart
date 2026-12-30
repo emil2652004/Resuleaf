@@ -33,7 +33,7 @@ class WelcomeScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: AppLogo(size: 84)),
+                  const Center(child: AppLogo(size: 104)),
                   const SizedBox(height: 22),
                   const Text(
                     appName,

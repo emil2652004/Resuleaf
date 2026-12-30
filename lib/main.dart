@@ -31,6 +31,7 @@ import 'features/resumes/resume_tile.dart';
 import 'features/resumes/resumes_screen.dart';
 import 'features/resumes/synced_resume_repository.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/splash/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,7 +50,12 @@ Future<void> main() async {
       'Noto Sans',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
-  runApp(ResumeAIApp(auth: auth, onboarding: await Onboarding.load()));
+  final onboarding = await Onboarding.load();
+  runApp(
+    SplashScreen(
+      child: ResumeAIApp(auth: auth, onboarding: onboarding),
+    ),
+  );
 }
 
 const Color background = Color(0xFF080B16);
@@ -265,10 +271,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 width: 46,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(15),
-                  gradient: const LinearGradient(colors: [primaryBlue, purple]),
+                  gradient: logoBackground,
                 ),
                 alignment: Alignment.center,
-                child: const AppLogo(size: 27, color: Colors.white),
+                child: const AppLogo(size: 34),
               ),
               const SizedBox(width: 12),
               const Expanded(

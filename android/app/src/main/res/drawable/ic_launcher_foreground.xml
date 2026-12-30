@@ -1,12 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The logo, inside the part that no icon shape cuts off. The same drawing is in lib/brand.dart. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M54,30H71A3,3 0,0 1,74 33V58A20,20 0,0 1,54 78H37A3,3 0,0 1,34 75V50A20,20 0,0 1,54 30ZM46,44H62A2,2 0,0 1,62 48H46A2,2 0,0 1,46 44ZM46,52H62A2,2 0,0 1,62 56H46A2,2 0,0 1,46 52ZM46,60H54A2,2 0,0 1,54 64H46A2,2 0,0 1,46 60Z" />
+    <group android:translateX="26.8" android:translateY="20.8" android:scaleX="0.58" android:scaleY="0.58">
+        <group android:pivotX="44" android:pivotY="88" android:rotation="-13">
+            <path android:pathData="M27,19H57A10,10 0,0 1,67 29V75A10,10 0,0 1,57 85H27A10,10 0,0 1,17 75V29A10,10 0,0 1,27 19Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="17" android:startY="19" android:endX="67" android:endY="85" android:startColor="#5A5BE8" android:endColor="#6F35D6" />
+                </aapt:attr>
+            </path>
+        </group>
+        <path android:pathData="M31,17H63A10,10 0,0 1,73 27V76A10,10 0,0 1,63 86H31A10,10 0,0 1,21 76V27A10,10 0,0 1,31 17Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="21" android:startY="17" android:endX="73" android:endY="86" android:startColor="#8EA0FF" android:endColor="#7A4DFF" />
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#FFFFFF" android:fillAlpha="1" android:pathData="M28.5,32A6.5,6.5 0,1 1,41.5 32A6.5,6.5 0,1 1,28.5 32ZM48.75,29.5H60.25A2.75,2.75 0,0 1,63 32.25V32.25A2.75,2.75 0,0 1,60.25 35H48.75A2.75,2.75 0,0 1,46 32.25V32.25A2.75,2.75 0,0 1,48.75 29.5ZM31.75,46H61.25A2.75,2.75 0,0 1,64 48.75V48.75A2.75,2.75 0,0 1,61.25 51.5H31.75A2.75,2.75 0,0 1,29 48.75V48.75A2.75,2.75 0,0 1,31.75 46ZM31.75,57H46.25A2.75,2.75 0,0 1,49 59.75V59.75A2.75,2.75 0,0 1,46.25 62.5H31.75A2.75,2.75 0,0 1,29 59.75V59.75A2.75,2.75 0,0 1,31.75 57Z" />
+        <group android:translateX="53" android:translateY="94" android:rotation="42">
+            <path android:pathData="M0,0C22.6,-15.7 22.6,-38.1 0,-56H-0.3V0Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="0" android:startY="-56" android:endX="17" android:endY="0" android:startColor="#22C493" android:endColor="#0B8F7C" />
+                </aapt:attr>
+            </path>
+            <path android:pathData="M0,0C-22.6,-15.7 -22.6,-38.1 0,-56Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="-17" android:startY="-56" android:endX="0" android:endY="0" android:startColor="#8DFFD2" android:endColor="#25D39A" />
+                </aapt:attr>
+            </path>
+        </group>
+    </group>
 </vector>
