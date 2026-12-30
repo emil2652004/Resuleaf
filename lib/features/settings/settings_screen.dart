@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
+import '../../brand.dart';
 import '../ai/ai_prefs.dart';
 import '../ai/ai_widgets.dart';
 import '../resume_builder/resume_builder_screen.dart';
@@ -89,7 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailing: const Icon(Icons.chevron_right, color: appMuted),
                 onTap: () => showLicensePage(
                   context: context,
-                  applicationName: 'ResumeAI',
+                  applicationName: appName,
                   applicationVersion: _version,
                 ),
               ),

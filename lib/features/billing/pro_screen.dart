@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../brand.dart';
 import '../resume_builder/resume_builder_screen.dart';
 import '../resumes/resume_list_notifier.dart';
 import 'billing_service.dart';
@@ -94,7 +95,7 @@ class _ProScreenState extends State<ProScreen> {
       backgroundColor: appBackground,
       appBar: AppBar(
         backgroundColor: appBackground,
-        title: const Text('ResumeAI Pro'),
+        title: const Text('$appName Pro'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

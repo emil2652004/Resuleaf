@@ -1,4 +1,4 @@
-# ResumeAI backend
+# Resuleaf backend
 
 The API that the app calls for AI features and for reading uploaded resumes.
 It holds the Gemini key, checks who is calling and counts AI use.

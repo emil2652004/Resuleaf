@@ -46,7 +46,7 @@ signing key.
 
     flutter run --dart-define-from-file=config/supabase.json
 
-In VS Code, the "ResumeAI" launch configuration passes this for you. Builds need
+In VS Code, the "Resuleaf" launch configuration passes this for you. Builds need
 the same flag:
 
     flutter build apk --release --dart-define-from-file=config/supabase.json

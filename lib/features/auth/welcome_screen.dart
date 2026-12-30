@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../brand.dart';
 import '../resume_builder/resume_builder_screen.dart';
 import 'auth_service.dart';
 import 'login_screen.dart';
@@ -32,10 +33,10 @@ class WelcomeScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.auto_awesome, size: 64, color: appBlue),
+                  const Center(child: AppLogo(size: 84)),
                   const SizedBox(height: 22),
                   const Text(
-                    'ResumeAI',
+                    appName,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 34, fontWeight: FontWeight.bold),
                   ),

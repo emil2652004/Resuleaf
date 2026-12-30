@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
+import '../../brand.dart';
 import 'pdf/resume_pdf.dart';
 import 'resume_builder_screen.dart';
 import 'template_picker.dart';
@@ -81,7 +82,7 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
               key: ValueKey(selectedTemplate),
               build: generatePdf,
               pdfFileName:
-                  'ResumeAI_${widget.resume.name.isEmpty ? "Resume" : widget.resume.name.replaceAll(RegExp(r"[^a-zA-Z0-9_-]"), "_")}.pdf',
+                  '${appName}_${widget.resume.name.isEmpty ? "Resume" : widget.resume.name.replaceAll(RegExp(r"[^a-zA-Z0-9_-]"), "_")}.pdf',
               allowPrinting: true,
               allowSharing: true,
               canChangePageFormat: false,

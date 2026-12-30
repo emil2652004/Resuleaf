@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'brand.dart';
 import 'features/ai/ai_prefs.dart';
 import 'features/ai/ai_service.dart';
 import 'features/ai/ai_tools_screen.dart';
@@ -160,7 +161,7 @@ class ResumeAIApp extends StatelessWidget {
     return MaterialApp(
       key: ValueKey(state),
       debugShowCheckedModeBanner: false,
-      title: 'ResumeAI',
+      title: appName,
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: background,
@@ -266,11 +267,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   borderRadius: BorderRadius.circular(15),
                   gradient: const LinearGradient(colors: [primaryBlue, purple]),
                 ),
-                child: const Icon(
-                  Icons.auto_awesome,
-                  color: Colors.white,
-                  size: 25,
-                ),
+                alignment: Alignment.center,
+                child: const AppLogo(size: 27, color: Colors.white),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -281,7 +279,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'ResumeAI',
+                        appName,
                         style: TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.bold,
