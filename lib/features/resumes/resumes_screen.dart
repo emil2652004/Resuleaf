@@ -124,7 +124,7 @@ class ResumesScreen extends StatelessWidget {
       case _Action.open:
         await openResumePreview(context, resume);
       case _Action.edit:
-        await openResumeBuilder(context, resume);
+        await openResumeBuilder(context, existing: resume);
       case _Action.rename:
         var title = resume.title;
         final confirmed = await showDialog<bool>(

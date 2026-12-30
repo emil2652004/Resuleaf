@@ -38,6 +38,9 @@ class FakeAuthService extends AuthService {
   bool googleAvailable = false;
 
   @override
+  Future<String?> accessToken() async => _user == null ? null : 'token';
+
+  @override
   Future<void> signIn(String email, String password) async {
     _record('signIn $email');
     _user = _asha;

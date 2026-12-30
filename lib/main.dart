@@ -2,6 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'features/ai/ai_prefs.dart';
+import 'features/ai/ai_service.dart';
+import 'features/ai/ai_tools_screen.dart';
+import 'features/ai/ats_screen.dart';
+import 'features/ai/http_ai_service.dart';
+import 'features/ai/upload_screen.dart';
 import 'features/auth/auth_config.dart';
 import 'features/auth/auth_service.dart';
 import 'features/auth/new_password_screen.dart';
@@ -44,7 +50,15 @@ class ResumeAIApp extends StatelessWidget {
   /// Tests pass their own; the app stores resumes on the device and syncs them.
   final ResumeRepository Function(String userId)? repositoryFor;
 
-  const ResumeAIApp({super.key, required this.auth, this.repositoryFor});
+  /// Tests pass their own; the app calls the backend.
+  final AiService Function()? createAi;
+
+  const ResumeAIApp({
+    super.key,
+    required this.auth,
+    this.repositoryFor,
+    this.createAi,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -65,18 +79,32 @@ class ResumeAIApp extends StatelessWidget {
           if (auth.needsNewPassword) {
             return buildApp('new-password', const NewPasswordScreen());
           }
-          return ChangeNotifierProvider(
+          return MultiProvider(
             key: ValueKey(user.id),
-            create: (_) => ResumeListNotifier(
-              repositoryFor?.call(user.id) ??
-                  SyncedResumeRepository(
-                    local: LocalResumeRepository(userId: user.id),
-                    cloud: SupabaseResumeRepository(
-                      Supabase.instance.client,
-                      userId: user.id,
+            providers: [
+              ChangeNotifierProvider(
+                create: (_) => ResumeListNotifier(
+                  repositoryFor?.call(user.id) ??
+                      SyncedResumeRepository(
+                        local: LocalResumeRepository(userId: user.id),
+                        cloud: SupabaseResumeRepository(
+                          Supabase.instance.client,
+                          userId: user.id,
+                        ),
+                      ),
+                )..load(),
+              ),
+              ChangeNotifierProvider(create: (_) => AiPrefs(user.id)),
+              Provider<AiService>(
+                create: (_) =>
+                    createAi?.call() ??
+                    HttpAiService(
+                      baseUrl: aiApiUrl,
+                      accessToken: auth.accessToken,
                     ),
-                  ),
-            )..load(),
+                dispose: (_, ai) => ai.dispose(),
+              ),
+            ],
             child: buildApp(user.id, const DashboardScreen()),
           );
         },
@@ -150,7 +178,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             buildDashboard(),
             const ResumesScreen(),
-            buildPlaceholder('AI Assistant', Icons.auto_awesome),
+            const AiToolsScreen(),
             const ProfileScreen(),
           ],
         ),
@@ -361,7 +389,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Expanded(
                 child: statCard(
                   'ATS Analyses',
-                  '0',
+                  '${context.watch<AiPrefs>().atsCount}',
                   Icons.analytics_outlined,
                   purple,
                 ),
@@ -372,7 +400,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 29),
 
           // Quick actions
-          sectionTitle('Quick Actions', 'Explore tools'),
+          sectionTitle(
+            'Quick Actions',
+            'Explore tools',
+            onAction: () => setState(() => selectedIndex = 2),
+          ),
           const SizedBox(height: 15),
 
           Row(
@@ -383,7 +415,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   'AI Writer',
                   'Improve your content',
                   primaryBlue,
-                  () => showMessage('AI Writer coming soon'),
+                  () => openAiWriter(context),
                 ),
               ),
               const SizedBox(width: 12),
@@ -393,7 +425,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   'ATS Checker',
                   'Check your resume',
                   purple,
-                  () => showMessage('ATS Checker coming soon'),
+                  () => openAtsChecker(context),
                 ),
               ),
             ],
@@ -409,7 +441,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   'Upload Resume',
                   'Import existing resume',
                   const Color(0xFF28D49B),
-                  () => showMessage('Resume upload coming soon'),
+                  () => openUpload(context),
                 ),
               ),
               const SizedBox(width: 12),
@@ -541,24 +573,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget sectionTitle(String title, String action, {VoidCallback? onAction}) {
+  Widget sectionTitle(
+    String title,
+    String action, {
+    required VoidCallback onAction,
+  }) {
     return Row(
       children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const Spacer(),
-        if (onAction == null)
-          Text(action, style: const TextStyle(color: primaryBlue, fontSize: 12))
-        else
-          TextButton(
-            onPressed: onAction,
-            child: Text(
-              action,
-              style: const TextStyle(color: primaryBlue, fontSize: 12),
-            ),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
+        ),
+        TextButton(
+          onPressed: onAction,
+          child: Text(
+            action,
+            style: const TextStyle(color: primaryBlue, fontSize: 12),
+          ),
+        ),
       ],
     );
   }
@@ -601,27 +635,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(subtitle, style: const TextStyle(color: muted, fontSize: 10)),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget buildPlaceholder(String title, IconData icon) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 55, color: primaryBlue),
-          const SizedBox(height: 15),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'This section is coming soon.',
-            style: TextStyle(color: muted),
-          ),
-        ],
       ),
     );
   }

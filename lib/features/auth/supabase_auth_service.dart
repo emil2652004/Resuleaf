@@ -38,6 +38,13 @@ class SupabaseAuthService extends AuthService {
   @override
   bool get googleAvailable => googleWebClientId.isNotEmpty;
 
+  @override
+  Future<String?> accessToken() => _guard(() async {
+    final session = _client.auth.currentSession;
+    if (session == null || !session.isExpired) return session?.accessToken;
+    return (await _client.auth.refreshSession()).session?.accessToken;
+  });
+
   void _onState(AuthState state) {
     if (state.event == AuthChangeEvent.passwordRecovery) {
       _needsNewPassword = true;

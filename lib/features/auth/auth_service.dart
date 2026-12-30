@@ -32,6 +32,9 @@ abstract class AuthService extends ChangeNotifier {
 
   bool get googleAvailable;
 
+  /// Proves to the backend who is calling. Null when signed out.
+  Future<String?> accessToken();
+
   Future<void> signIn(String email, String password);
 
   /// Returns true if the email must be confirmed before signing in.

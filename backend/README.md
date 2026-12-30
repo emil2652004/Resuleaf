@@ -15,6 +15,20 @@ Needs Node.js 22.12 or newer.
 
 `npm test` needs no keys and no network.
 
+## Using it from the app
+
+The app reads the server's address from `API_URL` in `config/supabase.json`.
+
+- **Phone on USB:** use `http://localhost:8080` and run
+  `adb reverse tcp:8080 tcp:8080` each time the phone is plugged in. It lets
+  the phone reach this computer. `adb` is in `platform-tools` in the Android
+  SDK folder.
+- **Android emulator:** use `http://10.0.2.2:8080`.
+- **Hosted:** use its `https://` address. The app refuses any other address
+  without https.
+
+Rebuild the app after changing it; a hot reload is not enough.
+
 ## Endpoints
 
 All but `/health` are `POST` and need `Authorization: Bearer <Supabase token>`.

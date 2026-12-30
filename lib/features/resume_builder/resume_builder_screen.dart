@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ai/ai_improve_button.dart';
 import 'resume_model.dart';
 export 'resume_model.dart';
 
@@ -12,7 +13,18 @@ class ResumeBuilderScreen extends StatefulWidget {
   /// The resume to edit, or null to create a new one.
   final ResumeData? resume;
 
-  const ResumeBuilderScreen({super.key, this.resume});
+  /// Shown on top when [resume] is a draft to check, not a saved resume.
+  final String? reviewNotice;
+
+  /// Replaces the introduction at the top.
+  final String? hint;
+
+  const ResumeBuilderScreen({
+    super.key,
+    this.resume,
+    this.reviewNotice,
+    this.hint,
+  });
 
   @override
   State<ResumeBuilderScreen> createState() => _ResumeBuilderScreenState();
@@ -146,9 +158,7 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       skills: skills.text.trim(),
       // Education and experience keep blank entries; the PDF skips them.
       education: education.map((e) => Education.fromJson(textOf(e))).toList(),
-      experience: experience
-          .map((e) => Experience.fromJson(textOf(e)))
-          .toList(),
+      experience: readExperience(),
       projects: readEntries(projects, Project.fromJson),
       certifications: readEntries(certifications, Certification.fromJson),
       languages: readEntries(languages, LanguageSkill.fromJson),
@@ -156,6 +166,9 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
 
     Navigator.pop(context, result);
   }
+
+  List<Experience> readExperience() =>
+      experience.map((e) => Experience.fromJson(textOf(e))).toList();
 
   Map<String, String> textOf(Map<String, TextEditingController> entry) {
     return {for (final k in entry.keys) k: entry[k]!.text.trim()};
@@ -216,7 +229,11 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       appBar: AppBar(
         backgroundColor: appBackground,
         title: Text(
-          widget.resume == null ? 'Create Resume' : 'Edit Resume',
+          widget.reviewNotice != null
+              ? 'Review Resume'
+              : widget.resume == null
+              ? 'Create Resume'
+              : 'Edit Resume',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
@@ -236,9 +253,15 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                 style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 7),
-              const Text(
-                'Add your details to create a professional resume.',
-                style: TextStyle(color: appMuted),
+              Text(
+                widget.reviewNotice ??
+                    widget.hint ??
+                    'Add your details to create a professional resume.',
+                style: TextStyle(
+                  color: widget.reviewNotice == null
+                      ? appMuted
+                      : const Color(0xFFFFB45E),
+                ),
               ),
 
               const SizedBox(height: 25),
@@ -271,6 +294,21 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                 summary,
                 maxLines: 5,
               ),
+              AiImproveButton(
+                controller: summary,
+                emptyLabel: 'Write with AI',
+                problem: () =>
+                    summary.text.trim().isEmpty &&
+                        skills.text.trim().isEmpty &&
+                        readExperience().every((e) => e.isEmpty)
+                    ? 'Write a few words, or add skills or experience first.'
+                    : null,
+                request: (ai) => ai.improveSummary(
+                  summary: summary.text.trim(),
+                  skills: skills.text.trim(),
+                  experience: readExperience(),
+                ),
+              ),
 
               const SizedBox(height: 18),
 
@@ -301,20 +339,37 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
 
               ...List.generate(experience.length, (index) {
                 final entry = experience[index];
-                return entryCard(
-                  title: 'Experience ${index + 1}',
-                  onRemove: experience.length > 1
-                      ? () => removeEntry(experience, index)
-                      : null,
-                  children: [
-                    field('Company Name', entry['company']!),
-                    field('Job Title', entry['role']!),
-                    field(
-                      'Responsibilities and achievements',
-                      entry['description']!,
-                      maxLines: 4,
-                    ),
-                  ],
+                // The key keeps each undo with its own job.
+                return KeyedSubtree(
+                  key: ObjectKey(entry),
+                  child: entryCard(
+                    title: 'Experience ${index + 1}',
+                    onRemove: experience.length > 1
+                        ? () => removeEntry(experience, index)
+                        : null,
+                    children: [
+                      field('Company Name', entry['company']!),
+                      field('Job Title', entry['role']!),
+                      field(
+                        'Responsibilities and achievements',
+                        entry['description']!,
+                        maxLines: 4,
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: AiImproveButton(
+                          controller: entry['description']!,
+                          problem: () =>
+                              entry['description']!.text.trim().isEmpty
+                              ? 'Write what you did in this job first.'
+                              : null,
+                          request: (ai) => ai.improveBullets(
+                            Experience.fromJson(textOf(entry)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               }),
 

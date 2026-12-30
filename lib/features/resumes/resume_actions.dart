@@ -23,22 +23,34 @@ Future<void> runStorageAction(
 }
 
 /// Opens the form for a new resume, or for [existing] to edit it, then saves
-/// the result and shows its preview.
-Future<void> openResumeBuilder(
-  BuildContext context, [
+/// the result and shows its preview. Returns false if the user did not save.
+///
+/// [reviewNotice] is for an [existing] that is only a draft, and [hint] tells
+/// what the form was opened for.
+Future<bool> openResumeBuilder(
+  BuildContext context, {
   ResumeData? existing,
-]) async {
+  String? reviewNotice,
+  String? hint,
+}) async {
   final notifier = context.read<ResumeListNotifier>();
   final messenger = ScaffoldMessenger.of(context);
 
   final result = await Navigator.push<ResumeData>(
     context,
-    MaterialPageRoute(builder: (_) => ResumeBuilderScreen(resume: existing)),
+    MaterialPageRoute(
+      builder: (_) => ResumeBuilderScreen(
+        resume: existing,
+        reviewNotice: reviewNotice,
+        hint: hint,
+      ),
+    ),
   );
-  if (result == null) return;
+  if (result == null) return false;
 
   await runStorageAction(messenger, () => notifier.save(result));
   if (context.mounted) await openResumePreview(context, result);
+  return true;
 }
 
 Future<void> openResumePreview(BuildContext context, ResumeData resume) async {
