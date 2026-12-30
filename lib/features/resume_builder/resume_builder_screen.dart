@@ -9,7 +9,10 @@ const Color appBlue = Color(0xFF657BFF);
 const Color appMuted = Color(0xFF929BB5);
 
 class ResumeBuilderScreen extends StatefulWidget {
-  const ResumeBuilderScreen({super.key});
+  /// The resume to edit, or null to create a new one.
+  final ResumeData? resume;
+
+  const ResumeBuilderScreen({super.key, this.resume});
 
   @override
   State<ResumeBuilderScreen> createState() => _ResumeBuilderScreenState();
@@ -35,8 +38,35 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
   @override
   void initState() {
     super.initState();
-    addEducation();
-    addExperience();
+    final existing = widget.resume;
+    if (existing != null) _fill(existing);
+    if (education.isEmpty) addEducation();
+    if (experience.isEmpty) addExperience();
+  }
+
+  void _fill(ResumeData resume) {
+    name.text = resume.name;
+    email.text = resume.email;
+    phone.text = resume.phone;
+    location.text = resume.location;
+    linkedin.text = resume.linkedin;
+    summary.text = resume.summary;
+    skills.text = resume.skills;
+
+    education.addAll(resume.education.map((e) => _controllers(e.toJson())));
+    experience.addAll(resume.experience.map((e) => _controllers(e.toJson())));
+    projects.addAll(resume.projects.map((e) => _controllers(e.toJson())));
+    certifications.addAll(
+      resume.certifications.map((e) => _controllers(e.toJson())),
+    );
+    languages.addAll(resume.languages.map((e) => _controllers(e.toJson())));
+  }
+
+  Map<String, TextEditingController> _controllers(Map<String, dynamic> values) {
+    return {
+      for (final e in values.entries)
+        e.key: TextEditingController(text: e.value as String),
+    };
   }
 
   @override
@@ -101,7 +131,12 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
   void saveResume() {
     if (!_formKey.currentState!.validate()) return;
 
-    final result = ResumeData(
+    // Editing keeps the id, title, creation date and template.
+    final base =
+        widget.resume ??
+        ResumeData.fromJson({'title': '${name.text.trim()}’s resume'});
+
+    final result = base.copyWith(
       name: name.text.trim(),
       email: email.text.trim(),
       phone: phone.text.trim(),
@@ -180,9 +215,9 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       backgroundColor: appBackground,
       appBar: AppBar(
         backgroundColor: appBackground,
-        title: const Text(
-          'Create Resume',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          widget.resume == null ? 'Create Resume' : 'Edit Resume',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           TextButton(onPressed: saveResume, child: const Text('Save')),

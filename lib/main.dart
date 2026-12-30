@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import 'features/resume_builder/resume_builder_screen.dart';
-import 'features/resume_builder/resume_preview_screen.dart';
+import 'features/resumes/resume_actions.dart';
+import 'features/resumes/resume_list_notifier.dart';
+import 'features/resumes/resume_repository.dart';
+import 'features/resumes/resume_tile.dart';
+import 'features/resumes/resumes_screen.dart';
 
 void main() {
   runApp(const ResumeAIApp());
@@ -14,10 +18,21 @@ const Color purple = Color(0xFFA56BFF);
 const Color muted = Color(0xFF929BB5);
 
 class ResumeAIApp extends StatelessWidget {
-  const ResumeAIApp({super.key});
+  /// Tests pass their own; the app stores resumes on the device.
+  final ResumeRepository? repository;
+
+  const ResumeAIApp({super.key, this.repository});
 
   @override
   Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) =>
+          ResumeListNotifier(repository ?? LocalResumeRepository())..load(),
+      child: buildApp(),
+    );
+  }
+
+  Widget buildApp() {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'ResumeAI',
@@ -43,26 +58,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final List<ResumeData> resumes = [];
   int selectedIndex = 0;
-
-  Future<void> openResumeBuilder() async {
-    final result = await Navigator.push<ResumeData>(
-      context,
-      MaterialPageRoute(builder: (_) => const ResumeBuilderScreen()),
-    );
-
-    if (result == null || !mounted) return;
-
-    setState(() {
-      resumes.add(result);
-    });
-
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => ResumePreviewScreen(resume: result)),
-    );
-  }
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -82,7 +78,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           index: selectedIndex,
           children: [
             buildDashboard(),
-            buildPlaceholder('My Resumes', Icons.description_outlined),
+            const ResumesScreen(),
             buildPlaceholder('AI Assistant', Icons.auto_awesome),
             buildPlaceholder('Profile', Icons.person_outline),
           ],
@@ -119,6 +115,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget buildDashboard() {
+    final notifier = context.watch<ResumeListNotifier>();
+    final recent = notifier.resumes.take(3).toList();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       child: Column(
@@ -253,7 +252,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 20),
                 FilledButton.icon(
-                  onPressed: openResumeBuilder,
+                  onPressed: () => openResumeBuilder(context),
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: const Color(0xFF343B8F),
@@ -280,7 +279,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Expanded(
                 child: statCard(
                   'My Resumes',
-                  '${resumes.length}',
+                  notifier.isLoading || notifier.loadFailed
+                      ? '–'
+                      : '${notifier.resumes.length}',
                   Icons.description_outlined,
                   primaryBlue,
                 ),
@@ -356,52 +357,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 29),
 
           // Recent resumes
-          sectionTitle('Recent Resumes', 'View all'),
+          sectionTitle(
+            'Recent Resumes',
+            'View all',
+            onAction: () => setState(() => selectedIndex = 1),
+          ),
           const SizedBox(height: 15),
 
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF252E48)),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  height: 58,
-                  width: 58,
-                  decoration: BoxDecoration(
-                    color: primaryBlue.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Icon(
-                    Icons.description_outlined,
-                    color: primaryBlue,
-                    size: 29,
-                  ),
+          if (notifier.isLoading)
+            const Center(child: CircularProgressIndicator(color: primaryBlue))
+          else if (notifier.loadFailed)
+            Center(
+              child: TextButton(
+                onPressed: notifier.load,
+                child: const Text('Could not load your resumes. Try again'),
+              ),
+            )
+          else if (recent.isEmpty)
+            emptyRecent()
+          else
+            for (final resume in recent)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ResumeTile(
+                  resume: resume,
+                  onTap: () => openResumePreview(context, resume),
                 ),
-                const SizedBox(height: 15),
-                const Text(
-                  'No resumes yet',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
-                const SizedBox(height: 7),
-                const Text(
-                  'Your created resumes will appear here.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, fontSize: 12),
-                ),
-                const SizedBox(height: 15),
-                TextButton(
-                  onPressed: () =>
-                      showMessage('Let’s create your first resume!'),
-                  child: const Text('Create your first resume →'),
-                ),
-              ],
-            ),
-          ),
+              ),
 
           const SizedBox(height: 20),
 
@@ -413,6 +395,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 fontSize: 11,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget emptyRecent() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF252E48)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            height: 58,
+            width: 58,
+            decoration: BoxDecoration(
+              color: primaryBlue.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.description_outlined,
+              color: primaryBlue,
+              size: 29,
+            ),
+          ),
+          const SizedBox(height: 15),
+          const Text(
+            'No resumes yet',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            'Your created resumes will appear here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: 12),
+          ),
+          const SizedBox(height: 15),
+          TextButton(
+            onPressed: () => openResumeBuilder(context),
+            child: const Text('Create your first resume →'),
           ),
         ],
       ),
@@ -443,7 +470,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget sectionTitle(String title, String action) {
+  Widget sectionTitle(String title, String action, {VoidCallback? onAction}) {
     return Row(
       children: [
         Text(
@@ -451,7 +478,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const Spacer(),
-        Text(action, style: const TextStyle(color: primaryBlue, fontSize: 12)),
+        if (onAction == null)
+          Text(action, style: const TextStyle(color: primaryBlue, fontSize: 12))
+        else
+          TextButton(
+            onPressed: onAction,
+            child: Text(
+              action,
+              style: const TextStyle(color: primaryBlue, fontSize: 12),
+            ),
+          ),
       ],
     );
   }

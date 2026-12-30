@@ -9,8 +9,13 @@ import 'resume_builder_screen.dart';
 
 class ResumePreviewScreen extends StatefulWidget {
   final ResumeData resume;
+  final ValueChanged<int>? onTemplateChanged;
 
-  const ResumePreviewScreen({super.key, required this.resume});
+  const ResumePreviewScreen({
+    super.key,
+    required this.resume,
+    this.onTemplateChanged,
+  });
 
   @override
   State<ResumePreviewScreen> createState() => _ResumePreviewScreenState();
@@ -23,14 +28,12 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
   static const Color blue = Color(0xFF657BFF);
   static const Color muted = Color(0xFF929BB5);
 
-  final List<String> templates = ['Professional', 'Modern Blue', 'Minimal'];
-
   @override
   void initState() {
     super.initState();
     selectedTemplate = widget.resume.templateIndex.clamp(
       0,
-      templates.length - 1,
+      resumeTemplates.length - 1,
     );
   }
 
@@ -408,13 +411,13 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
                   height: 42,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: templates.length,
+                    itemCount: resumeTemplates.length,
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (context, index) {
                       final selected = selectedTemplate == index;
 
                       return ChoiceChip(
-                        label: Text(templates[index]),
+                        label: Text(resumeTemplates[index]),
                         selected: selected,
                         selectedColor: blue,
                         backgroundColor: const Color(0xFF11182B),
@@ -425,6 +428,7 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
                           setState(() {
                             selectedTemplate = index;
                           });
+                          widget.onTemplateChanged?.call(index);
                         },
                       );
                     },

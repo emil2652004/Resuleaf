@@ -1,0 +1,60 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../resume_builder/resume_builder_screen.dart';
+import '../resume_builder/resume_preview_screen.dart';
+import 'resume_list_notifier.dart';
+
+/// Runs a storage change and tells the user if it failed.
+Future<void> runStorageAction(
+  ScaffoldMessengerState messenger,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } catch (_) {
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Could not update the resume on this device.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+}
+
+/// Opens the form for a new resume, or for [existing] to edit it, then saves
+/// the result and shows its preview.
+Future<void> openResumeBuilder(
+  BuildContext context, [
+  ResumeData? existing,
+]) async {
+  final notifier = context.read<ResumeListNotifier>();
+  final messenger = ScaffoldMessenger.of(context);
+
+  final result = await Navigator.push<ResumeData>(
+    context,
+    MaterialPageRoute(builder: (_) => ResumeBuilderScreen(resume: existing)),
+  );
+  if (result == null) return;
+
+  await runStorageAction(messenger, () => notifier.save(result));
+  if (context.mounted) await openResumePreview(context, result);
+}
+
+Future<void> openResumePreview(BuildContext context, ResumeData resume) async {
+  final notifier = context.read<ResumeListNotifier>();
+  final messenger = ScaffoldMessenger.of(context);
+
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ResumePreviewScreen(
+        resume: resume,
+        onTemplateChanged: (index) => runStorageAction(
+          messenger,
+          () => notifier.setTemplate(resume.id, index),
+        ),
+      ),
+    ),
+  );
+}

@@ -1,5 +1,8 @@
 import 'package:uuid/uuid.dart';
 
+/// Template names, indexed by [ResumeData.templateIndex].
+const List<String> resumeTemplates = ['Professional', 'Modern Blue', 'Minimal'];
+
 class Education {
   final String institution, degree, year;
 
