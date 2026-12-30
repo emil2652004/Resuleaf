@@ -16,21 +16,41 @@ abstract class ResumeRepository {
   Future<void> save(ResumeData resume);
 
   Future<void> delete(String id);
+
+  /// Removes every resume of this account, for account deletion.
+  Future<void> deleteAll();
 }
 
-/// Stores each resume as a JSON file on the device.
+/// Stores each resume as a JSON file on the device, in a folder per account.
 class LocalResumeRepository implements ResumeRepository {
-  LocalResumeRepository({Future<Directory> Function()? baseDirectory})
-    : _baseDirectory = baseDirectory ?? getApplicationDocumentsDirectory;
+  LocalResumeRepository({
+    required this.userId,
+    Future<Directory> Function()? baseDirectory,
+  }) : _baseDirectory = baseDirectory ?? getApplicationDocumentsDirectory;
 
+  final String userId;
   final Future<Directory> Function() _baseDirectory;
 
   /// Writes run one at a time so two saves never touch the same file at once.
   Future<void> _lastWrite = Future.value();
 
-  Future<Directory> _folder() async {
+  Future<Directory>? _opened;
+
+  Future<Directory> _folder() => _opened ??= _open();
+
+  /// Resumes saved before there were accounts sit directly in `resumes`. The
+  /// first account to sign in on the device takes them over.
+  Future<Directory> _open() async {
     final base = await _baseDirectory();
-    return Directory('${base.path}/resumes').create(recursive: true);
+    final root = Directory('${base.path}/resumes');
+    final folder = await Directory('${root.path}/$userId')
+        .create(recursive: true);
+    for (final entity in await root.list().toList()) {
+      if (entity is! File || !entity.path.endsWith('.json')) continue;
+      final name = entity.uri.pathSegments.last;
+      await entity.rename('${folder.path}/$name');
+    }
+    return folder;
   }
 
   Future<File> _file(String id) async =>
@@ -85,5 +105,11 @@ class LocalResumeRepository implements ResumeRepository {
   Future<void> delete(String id) => _queued(() async {
     final file = await _file(id);
     if (await file.exists()) await file.delete();
+  });
+
+  @override
+  Future<void> deleteAll() => _queued(() async {
+    await (await _folder()).delete(recursive: true);
+    _opened = null;
   });
 }

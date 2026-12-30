@@ -1,14 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'features/auth/auth_config.dart';
+import 'features/auth/auth_service.dart';
+import 'features/auth/new_password_screen.dart';
+import 'features/auth/profile_screen.dart';
+import 'features/auth/setup_required_screen.dart';
+import 'features/auth/supabase_auth_service.dart';
+import 'features/auth/welcome_screen.dart';
 import 'features/resumes/resume_actions.dart';
 import 'features/resumes/resume_list_notifier.dart';
 import 'features/resumes/resume_repository.dart';
 import 'features/resumes/resume_tile.dart';
 import 'features/resumes/resumes_screen.dart';
 
-void main() {
-  runApp(const ResumeAIApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  AuthService? auth;
+  if (isSupabaseConfigured) {
+    await Supabase.initialize(
+      url: supabaseUrl,
+      publishableKey: supabaseAnonKey,
+    );
+    auth = SupabaseAuthService(Supabase.instance.client);
+  }
+  runApp(ResumeAIApp(auth: auth));
 }
 
 const Color background = Color(0xFF080B16);
@@ -18,22 +36,49 @@ const Color purple = Color(0xFFA56BFF);
 const Color muted = Color(0xFF929BB5);
 
 class ResumeAIApp extends StatelessWidget {
-  /// Tests pass their own; the app stores resumes on the device.
-  final ResumeRepository? repository;
+  /// Null when the app was built without the Supabase settings.
+  final AuthService? auth;
 
-  const ResumeAIApp({super.key, this.repository});
+  /// Tests pass their own; the app stores resumes on the device.
+  final ResumeRepository Function(String userId)? repositoryFor;
+
+  const ResumeAIApp({super.key, required this.auth, this.repositoryFor});
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) =>
-          ResumeListNotifier(repository ?? LocalResumeRepository())..load(),
-      child: buildApp(),
+    final auth = this.auth;
+    if (auth == null) return buildApp('setup', const SetupRequiredScreen());
+
+    // Each signed-in state gets its own MaterialApp, so signing in or out
+    // also drops every screen that was open.
+    return ChangeNotifierProvider<AuthService>.value(
+      value: auth,
+      child: ListenableBuilder(
+        listenable: auth,
+        builder: (context, _) {
+          final user = auth.user;
+          if (user == null) {
+            return buildApp('signed-out', const WelcomeScreen());
+          }
+          if (auth.needsNewPassword) {
+            return buildApp('new-password', const NewPasswordScreen());
+          }
+          return ChangeNotifierProvider(
+            key: ValueKey(user.id),
+            create: (_) => ResumeListNotifier(
+              repositoryFor?.call(user.id) ??
+                  LocalResumeRepository(userId: user.id),
+            )..load(),
+            child: buildApp(user.id, const DashboardScreen()),
+          );
+        },
+      ),
     );
   }
 
-  Widget buildApp() {
+  Widget buildApp(String state, Widget home) {
     return MaterialApp(
+      key: ValueKey(state),
       debugShowCheckedModeBanner: false,
       title: 'ResumeAI',
       theme: ThemeData(
@@ -45,7 +90,7 @@ class ResumeAIApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: const DashboardScreen(),
+      home: home,
     );
   }
 }
@@ -80,7 +125,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             buildDashboard(),
             const ResumesScreen(),
             buildPlaceholder('AI Assistant', Icons.auto_awesome),
-            buildPlaceholder('Profile', Icons.person_outline),
+            const ProfileScreen(),
           ],
         ),
       ),

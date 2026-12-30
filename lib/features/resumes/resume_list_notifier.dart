@@ -91,6 +91,12 @@ class ResumeListNotifier extends ChangeNotifier {
     }
   }
 
+  Future<void> deleteAll() async {
+    await _repository.deleteAll();
+    _resumes = [];
+    notifyListeners();
+  }
+
   ResumeData? _find(String id) {
     for (final resume in _resumes) {
       if (resume.id == id) return resume;

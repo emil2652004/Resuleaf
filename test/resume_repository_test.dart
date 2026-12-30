@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,8 +10,10 @@ void main() {
   late Directory directory;
 
   /// A new instance each time, as after restarting the app.
-  LocalResumeRepository open() =>
-      LocalResumeRepository(baseDirectory: () async => directory);
+  LocalResumeRepository open([String userId = 'asha']) => LocalResumeRepository(
+    userId: userId,
+    baseDirectory: () async => directory,
+  );
 
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('resume_test');
@@ -56,10 +59,37 @@ void main() {
 
   test('a damaged file does not hide the other resumes', () async {
     await open().save(resumeNamed('Good'));
-    final damaged = File('${directory.path}/resumes/broken.json');
+    final damaged = File('${directory.path}/resumes/asha/broken.json');
     await damaged.writeAsString('{not json');
 
     expect((await open().list()).map((r) => r.title), ['Good']);
     expect(damaged.existsSync(), isTrue);
+  });
+
+  test('accounts do not see each other\'s resumes', () async {
+    await open().save(resumeNamed('Mine'));
+
+    expect(await open('ravi').list(), isEmpty);
+  });
+
+  test('the first account takes over resumes saved before sign-in', () async {
+    final old = resumeNamed('Before accounts');
+    await Directory('${directory.path}/resumes').create();
+    await File('${directory.path}/resumes/${old.id}.json')
+        .writeAsString(jsonEncode(old.toJson()));
+
+    expect((await open().list()).single.title, 'Before accounts');
+    expect(await open('ravi').list(), isEmpty);
+  });
+
+  test('deleting everything leaves other accounts alone', () async {
+    final repository = open();
+    await repository.save(resumeNamed('Mine'));
+    await open('ravi').save(resumeNamed('Theirs'));
+
+    await repository.deleteAll();
+
+    expect(await repository.list(), isEmpty);
+    expect((await open('ravi').list()).single.title, 'Theirs');
   });
 }

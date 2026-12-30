@@ -2,14 +2,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile/main.dart';
 
+import 'fake_auth_service.dart';
 import 'memory_repository.dart';
+
+ResumeAIApp signedInApp(MemoryRepository repository) => ResumeAIApp(
+  auth: FakeAuthService(signedIn: true),
+  repositoryFor: (_) => repository,
+);
 
 void main() {
   Future<void> openResumesTab(
     WidgetTester tester,
     MemoryRepository repository,
   ) async {
-    await tester.pumpWidget(ResumeAIApp(repository: repository));
+    await tester.pumpWidget(signedInApp(repository));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Resumes'));
     await tester.pumpAndSettle();
@@ -23,7 +29,7 @@ void main() {
   }
 
   testWidgets('dashboard displays resume creation action', (tester) async {
-    await tester.pumpWidget(ResumeAIApp(repository: MemoryRepository()));
+    await tester.pumpWidget(signedInApp(MemoryRepository()));
     await tester.pumpAndSettle();
 
     expect(find.text('Your next opportunity\nstarts here.'), findsOneWidget);
@@ -35,7 +41,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      ResumeAIApp(repository: MemoryRepository([resumeNamed('Backend')])),
+      signedInApp(MemoryRepository([resumeNamed('Backend')])),
     );
     await tester.pumpAndSettle();
 

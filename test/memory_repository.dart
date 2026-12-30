@@ -36,6 +36,12 @@ class MemoryRepository implements ResumeRepository {
     _check();
     stored.remove(id);
   }
+
+  @override
+  Future<void> deleteAll() async {
+    _check();
+    stored.clear();
+  }
 }
 
 ResumeData resumeNamed(String title, {DateTime? updatedAt}) =>
