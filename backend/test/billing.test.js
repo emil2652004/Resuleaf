@@ -12,7 +12,7 @@ const OTHER = '00000000-0000-4000-8000-000000000002';
 const SECRET = 'a-long-random-webhook-secret';
 
 const subscriber = ({ expires = '2027-02-01T00:00:00Z', grace = null, sandbox = false } = {}) => ({
-  entitlements: { pro: { expires_date: expires, grace_period_expires_date: grace, product_identifier: 'pro_monthly' } },
+  entitlements: { resuleaf_pro: { expires_date: expires, grace_period_expires_date: grace, product_identifier: 'pro_monthly' } },
   subscriptions: { pro_monthly: { is_sandbox: sandbox } },
 });
 

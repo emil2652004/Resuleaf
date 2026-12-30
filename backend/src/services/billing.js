@@ -1,7 +1,7 @@
 import { HttpError } from '../errors.js';
 
 /** The entitlement's identifier in RevenueCat. The app uses the same. */
-const ENTITLEMENT = 'pro';
+const ENTITLEMENT = 'resuleaf_pro';
 const TIMEOUT_MS = 10_000;
 
 /** Whether [subscriber], from RevenueCat's API, has Pro now, and until when. */

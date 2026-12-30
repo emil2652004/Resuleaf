@@ -15,7 +15,7 @@ bool get isBillingConfigured =>
     _key.isNotEmpty && !(kReleaseMode && _key.startsWith('test_'));
 
 /// The entitlement's identifier in RevenueCat. The backend uses the same.
-const _entitlement = 'pro';
+const _entitlement = 'resuleaf_pro';
 
 class RevenueCatBilling extends BillingService {
   /// [syncServer] tells the backend to look up the plan again.

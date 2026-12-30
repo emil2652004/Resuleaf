@@ -66,12 +66,12 @@ up), `rate_limited`, and `ai_busy`, `ai_timeout` or `ai_failed` (not counted).
 
 Off until `REVENUECAT_API_KEY` and `REVENUECAT_WEBHOOK_SECRET` are set. The app
 is never believed about a plan: the server asks RevenueCat whether the
-entitlement `pro` is active and writes the answer to `profiles`. That happens
+entitlement `resuleaf_pro` is active and writes the answer to `profiles`. That happens
 when the app starts or buys something, and on every webhook. A plan also ends by
 itself on its end date.
 
 1. Run `supabase/usage.sql` again. It adds `profiles.pro_until`.
-2. In RevenueCat, create an entitlement with the identifier `pro`, attach the
+2. In RevenueCat, create an entitlement with the identifier `resuleaf_pro`, attach the
    products to it, and put them in the current offering.
 3. Create a secret API key, version **V1**, and fill in the settings in `.env`.
 4. Once the server has a public address, add a webhook to
