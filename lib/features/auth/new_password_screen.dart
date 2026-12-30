@@ -27,6 +27,7 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
 
     return AuthScaffold(
       title: 'Choose a new password',
+      icon: Icons.lock_reset,
       subtitle: auth.user?.email ?? '',
       children: [
         AuthForm(

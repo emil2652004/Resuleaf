@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
 import 'ai_service.dart';
 import 'ai_widgets.dart';
 
@@ -35,9 +35,8 @@ class _AiImproveButtonState extends State<AiImproveButton> {
     FocusScope.of(context).unfocus();
     final problem = widget.problem?.call();
     if (problem != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(problem), behavior: SnackBarBehavior.floating),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
     if (!await confirmAiNotice(context) || !mounted) return;
@@ -47,7 +46,6 @@ class _AiImproveButtonState extends State<AiImproveButton> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: appBackground,
       builder: (_) =>
           _SuggestionSheet(original: original, request: widget.request),
     );
@@ -77,6 +75,9 @@ class _AiImproveButtonState extends State<AiImproveButton> {
             children: [
               TextButton.icon(
                 onPressed: _improve,
+                style: TextButton.styleFrom(
+                  backgroundColor: appBlue.withValues(alpha: 0.12),
+                ),
                 icon: const Icon(Icons.auto_awesome, size: 18),
                 label: Text(
                   text.trim().isEmpty ? widget.emptyLabel : 'Improve with AI',
@@ -128,7 +129,7 @@ class _SuggestionSheetState extends State<_SuggestionSheet>
   Widget build(BuildContext context) {
     final suggestion = _suggestion;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,11 +144,11 @@ class _SuggestionSheetState extends State<_SuggestionSheet>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  LabeledText('Your text', widget.original, muted: true),
+                  LabeledText('Your text', widget.original),
                   if (aiBusy)
                     const AiProgress('Writing…')
                   else if (suggestion != null)
-                    LabeledText('Suggestion', suggestion),
+                    LabeledText('Suggestion', suggestion, suggestion: true),
                   if (aiError != null)
                     AiErrorText(aiError!, limitReached: aiLimitReached),
                 ],

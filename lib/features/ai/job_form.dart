@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
+import '../resume_builder/resume_model.dart';
 import '../resumes/resume_actions.dart';
 import '../resumes/resume_list_notifier.dart';
 import 'ai_widgets.dart';
@@ -61,13 +62,8 @@ class _JobFormState extends State<JobForm> {
       orElse: () => resumes.first,
     );
 
-    InputDecoration decoration(String label) => InputDecoration(
-      labelText: label,
-      alignLabelWithHint: true,
-      filled: true,
-      fillColor: appSurface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-    );
+    InputDecoration decoration(String label) =>
+        InputDecoration(labelText: label, alignLabelWithHint: true);
 
     return Form(
       key: _formKey,
@@ -79,7 +75,7 @@ class _JobFormState extends State<JobForm> {
             key: ValueKey(resume.id),
             initialValue: resume.id,
             isExpanded: true,
-            dropdownColor: appSurface,
+            dropdownColor: appSurfaceHigh,
             decoration: decoration('Resume'),
             items: [
               for (final r in resumes)
@@ -126,14 +122,18 @@ class _NoResumes extends StatelessWidget {
   Widget build(BuildContext context) {
     return AiCard(
       title: 'You need a resume first',
+      icon: Icons.description_outlined,
       children: [
-        TextButton(
+        AppButton(
+          label: 'Create a resume',
+          icon: Icons.add,
           onPressed: () => openResumeBuilder(context),
-          child: const Text('Create a resume'),
         ),
-        TextButton(
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
           onPressed: () => openUpload(context),
-          child: const Text('Upload a resume'),
+          icon: const Icon(Icons.upload_file),
+          label: const Text('Upload a resume'),
         ),
       ],
     );

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'resume_builder_screen.dart';
+import '../../ui.dart';
+import 'resume_model.dart';
 
 /// A row of small page drawings, one for each template.
 class TemplatePicker extends StatelessWidget {
@@ -24,13 +25,20 @@ class TemplatePicker extends StatelessWidget {
               selected: index == selected,
               child: InkWell(
                 onTap: () => onSelected(index),
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                borderRadius: BorderRadius.circular(14),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+                  decoration: BoxDecoration(
+                    color: index == selected
+                        ? appBlue.withValues(alpha: 0.14)
+                        : null,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   child: Column(
                     children: [
-                      _thumbnail(index),
-                      const SizedBox(height: 5),
+                      TemplateThumbnail(index, selected: index == selected),
+                      const SizedBox(height: 7),
                       Text(
                         name,
                         maxLines: 1,
@@ -52,8 +60,17 @@ class TemplatePicker extends StatelessWidget {
       ],
     );
   }
+}
 
-  Widget _thumbnail(int index) {
+/// A small drawing of a page in one of the designs.
+class TemplateThumbnail extends StatelessWidget {
+  const TemplateThumbnail(this.index, {super.key, this.selected = false});
+
+  final int index;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: 62,
       height: 82,
@@ -65,8 +82,8 @@ class TemplatePicker extends StatelessWidget {
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: index == selected ? appBlue : const Color(0xFF252E48),
-          width: index == selected ? 3 : 1,
+          color: selected ? appBlue : appBorder,
+          width: selected ? 3 : 1,
         ),
       ),
       child: switch (index) {

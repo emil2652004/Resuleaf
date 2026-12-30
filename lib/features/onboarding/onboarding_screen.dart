@@ -1,22 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
 
 const _pages = [
   (
     Icons.description_outlined,
+    appBlue,
     'Build your resume',
     'Fill in one form and get a clean PDF in three designs. You can also '
         'start from a PDF or Word file.',
   ),
   (
     Icons.auto_awesome,
+    appPurple,
     'Improve it with AI',
     'Get suggestions for your summary and job descriptions. You always see '
         'your own text and decide what to keep.',
   ),
   (
     Icons.analytics_outlined,
+    appGreen,
     'Match the job',
     'Paste a job description to see which keywords are missing and what to '
         'fix first.',
@@ -47,7 +50,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final isLast = _page == _pages.length - 1;
     return Scaffold(
-      backgroundColor: appBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -66,19 +68,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 controller: _controller,
                 onPageChanged: (page) => setState(() => _page = page),
                 children: [
-                  for (final (icon, title, text) in _pages)
+                  for (final (icon, color, title, text) in _pages)
                     Center(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.symmetric(horizontal: 32),
                         child: Column(
                           children: [
-                            Icon(icon, size: 88, color: appBlue),
-                            const SizedBox(height: 32),
+                            HeroIcon(icon, color: color, size: 240),
+                            const SizedBox(height: 20),
                             Text(
                               title,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                fontSize: 26,
+                                fontSize: 28,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -111,7 +113,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       width: i == _page ? 24 : 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: i == _page ? appBlue : const Color(0xFF252E48),
+                        color: i == _page ? appBlue : appBorder,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),

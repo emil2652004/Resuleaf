@@ -1,15 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../ui.dart';
 import '../billing/billing_service.dart';
 import '../billing/pro_screen.dart';
-import '../resume_builder/resume_builder_screen.dart';
 import 'ai_prefs.dart';
 import 'ai_service.dart';
-
-const Color appBorder = Color(0xFF252E48);
-const Color appGreen = Color(0xFF28D49B);
-const Color appAmber = Color(0xFFFFB45E);
 
 const aiPrivacyNotice =
     'AI features send the text of your resume, and any job description you '
@@ -28,7 +24,6 @@ Future<bool> confirmAiNotice(BuildContext context) async {
   final accepted = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
-      backgroundColor: appSurface,
       scrollable: true,
       title: const Text('Before you use AI'),
       content: const Text(aiPrivacyNotice),
@@ -95,7 +90,7 @@ class AiProgress extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            const CircularProgressIndicator(color: appBlue),
+            const CircularProgressIndicator(),
             const SizedBox(height: 14),
             Text(label, style: const TextStyle(color: appMuted)),
           ],
@@ -121,19 +116,26 @@ class AiErrorText extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Semantics(
         liveRegion: true,
-        child: Row(
-          children: [
-            Icon(Icons.error_outline, color: color, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(message, style: TextStyle(color: color)),
-            ),
-            if (limitReached && billing.available && !billing.isPro)
-              TextButton(
-                onPressed: () => openPro(context),
-                child: const Text('See Pro'),
+        child: AppCard(
+          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+          borderColor: color.withValues(alpha: 0.35),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline, color: color, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(message, style: TextStyle(color: color)),
+                ),
               ),
-          ],
+              if (limitReached && billing.available && !billing.isPro)
+                TextButton(
+                  onPressed: () => openPro(context),
+                  child: const Text('See Pro'),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -151,11 +153,30 @@ class AiUsageText extends StatelessWidget {
       builder: (context, usage, _) => usage == null
           ? const SizedBox.shrink()
           : Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                '${usage.used} of ${usage.limit} AI uses this month',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: appMuted, fontSize: 12),
+              padding: const EdgeInsets.only(top: 16),
+              child: Column(
+                children: [
+                  Text(
+                    '${usage.used} of ${usage.limit} AI uses this month',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: appMuted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  // The text already says it.
+                  ExcludeSemantics(
+                    child: SizedBox(
+                      width: 160,
+                      child: LinearProgressIndicator(
+                        value: usage.limit > 0
+                            ? (usage.used / usage.limit).clamp(0.0, 1.0)
+                            : 1,
+                        minHeight: 5,
+                        borderRadius: BorderRadius.circular(3),
+                        backgroundColor: appBorder,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
     );
@@ -164,52 +185,91 @@ class AiUsageText extends StatelessWidget {
 
 /// A titled box for one part of an AI answer.
 class AiCard extends StatelessWidget {
-  const AiCard({super.key, required this.title, required this.children});
+  const AiCard({
+    super.key,
+    required this.title,
+    required this.icon,
+    this.color = appBlue,
+    required this.children,
+  });
 
   final String title;
+  final IconData icon;
+  final Color color;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: appSurface,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: appBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
-          ...children,
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                IconBadge(icon, color: color, size: 34),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ...children,
+          ],
+        ),
       ),
     );
   }
 }
 
-/// A small heading with text under it.
+/// A small heading with text under it. A [suggestion] stands out from the
+/// text it would replace.
 class LabeledText extends StatelessWidget {
-  const LabeledText(this.label, this.text, {super.key, this.muted = false});
+  const LabeledText(
+    this.label,
+    this.text, {
+    super.key,
+    this.suggestion = false,
+  });
 
   final String label, text;
-  final bool muted;
+  final bool suggestion;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: suggestion ? appBlue.withValues(alpha: 0.1) : appField,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: suggestion ? appBlue.withValues(alpha: 0.4) : appBorder,
+        ),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: const TextStyle(color: appMuted, fontSize: 12)),
-          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: suggestion ? appLink : appMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
           Text(
             text.trim().isEmpty ? '(empty)' : text,
-            style: TextStyle(color: muted ? appMuted : null, height: 1.4),
+            style: TextStyle(color: suggestion ? null : appMuted, height: 1.45),
           ),
         ],
       ),

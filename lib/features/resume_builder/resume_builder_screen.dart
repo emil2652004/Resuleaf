@@ -2,44 +2,10 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui.dart';
 import '../ai/ai_improve_button.dart';
 import 'resume_model.dart';
 export 'resume_model.dart';
-
-const Color appBackground = Color(0xFF080B16);
-const Color appSurface = Color(0xFF11182B);
-const Color appBlue = Color(0xFF657BFF);
-const Color appMuted = Color(0xFF929BB5);
-
-/// The main button of a screen. Dark text, because white on this blue is hard
-/// to read.
-class AppButton extends StatelessWidget {
-  const AppButton({
-    super.key,
-    required this.label,
-    this.icon,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData? icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: onPressed,
-      icon: icon == null ? null : Icon(icon),
-      label: Text(label, textAlign: TextAlign.center),
-      style: FilledButton.styleFrom(
-        backgroundColor: appBlue,
-        foregroundColor: appBackground,
-        minimumSize: const Size(double.infinity, 54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      ),
-    );
-  }
-}
 
 class ResumeBuilderScreen extends StatefulWidget {
   /// The resume to edit, or null to create a new one.
@@ -121,7 +87,6 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       final discard = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          backgroundColor: appSurface,
           title: const Text('Discard changes?'),
           content: const Text('What you changed here has not been saved.'),
           actions: [
@@ -277,17 +242,15 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
         .toList();
   }
 
-  List<Widget> optionalSection(
+  Widget optionalSection(
     String heading,
     String item,
     IconData icon,
+    Color color,
     List<Map<String, TextEditingController>> entries,
     Map<String, String> labels,
   ) {
-    return [
-      const SizedBox(height: 18),
-      sectionHeader(heading, icon),
-      const SizedBox(height: 15),
+    return section(heading, icon, color, [
       for (var i = 0; i < entries.length; i++)
         KeyedSubtree(
           key: ObjectKey(entries[i]),
@@ -310,7 +273,7 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
           }),
         );
       }),
-    ];
+    ]);
   }
 
   @override
@@ -321,16 +284,13 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        backgroundColor: appBackground,
         appBar: AppBar(
-          backgroundColor: appBackground,
           title: Text(
             widget.reviewNotice != null
                 ? 'Review Resume'
                 : widget.resume == null
                 ? 'Create Resume'
                 : 'Edit Resume',
-            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           actions: [
             TextButton(onPressed: saveResume, child: const Text('Save')),
@@ -340,120 +300,112 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
         body: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Let’s build your future.',
-                  style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  widget.reviewNotice ??
-                      widget.hint ??
-                      'Add your details to create a professional resume.',
-                  style: TextStyle(
-                    color: widget.reviewNotice == null
-                        ? appMuted
-                        : const Color(0xFFFFB45E),
+                if (widget.reviewNotice != null)
+                  InfoNote(
+                    widget.reviewNotice!,
+                    icon: Icons.fact_check_outlined,
+                    color: appAmber,
+                  )
+                else if (widget.hint != null)
+                  InfoNote(
+                    widget.hint!,
+                    icon: Icons.auto_awesome,
+                    color: appLink,
+                  )
+                else
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: PageHeading(
+                      'Let’s build your future.',
+                      subtitle:
+                          'Add your details to create a professional resume.',
+                    ),
                   ),
-                ),
-
-                const SizedBox(height: 25),
-
-                sectionHeader('Personal Information', Icons.person_outline),
-                const SizedBox(height: 15),
-
-                field('Full Name', name, required: true),
-                field(
-                  'Email Address',
-                  email,
-                  keyboard: TextInputType.emailAddress,
-                  required: true,
-                ),
-                field(
-                  'Phone Number',
-                  phone,
-                  keyboard: TextInputType.phone,
-                  required: true,
-                ),
-                field('Location', location),
-                field('LinkedIn Profile URL', linkedin),
-
                 const SizedBox(height: 18),
 
-                sectionHeader('Professional Summary', Icons.subject),
-                const SizedBox(height: 15),
-                field(
-                  'Write a short professional introduction',
-                  summary,
-                  maxLines: 5,
-                ),
-                AiImproveButton(
-                  controller: summary,
-                  emptyLabel: 'Write with AI',
-                  problem: () =>
-                      summary.text.trim().isEmpty &&
-                          skills.text.trim().isEmpty &&
-                          readExperience().every((e) => e.isEmpty)
-                      ? 'Write a few words, or add skills or experience first.'
-                      : null,
-                  request: (ai) => ai.improveSummary(
-                    summary: summary.text.trim(),
-                    skills: skills.text.trim(),
-                    experience: readExperience(),
+                section('Personal Information', Icons.person_outline, appBlue, [
+                  field('Full Name', name, required: true),
+                  field(
+                    'Email Address',
+                    email,
+                    keyboard: TextInputType.emailAddress,
+                    required: true,
                   ),
-                ),
+                  field(
+                    'Phone Number',
+                    phone,
+                    keyboard: TextInputType.phone,
+                    required: true,
+                  ),
+                  field('Location', location),
+                  field('LinkedIn Profile URL', linkedin),
+                ]),
 
-                const SizedBox(height: 18),
-
-                sectionHeader('Education', Icons.school_outlined),
-                const SizedBox(height: 15),
-
-                ...List.generate(education.length, (index) {
-                  final entry = education[index];
-                  return entryCard(
-                    title: 'Education ${index + 1}',
-                    onRemove: education.length > 1
-                        ? () => removeEntry(education, index)
+                section('Professional Summary', Icons.subject, appPurple, [
+                  field(
+                    'Write a short professional introduction',
+                    summary,
+                    maxLines: 5,
+                  ),
+                  AiImproveButton(
+                    controller: summary,
+                    emptyLabel: 'Write with AI',
+                    problem: () =>
+                        summary.text.trim().isEmpty &&
+                            skills.text.trim().isEmpty &&
+                            readExperience().every((e) => e.isEmpty)
+                        ? 'Write a few words, or add skills or experience first.'
                         : null,
-                    children: [
-                      field('Institution', entry['institution']!),
-                      field('Degree / Qualification', entry['degree']!),
-                      field('Graduation Year', entry['year']!),
-                    ],
-                  );
-                }),
+                    request: (ai) => ai.improveSummary(
+                      summary: summary.text.trim(),
+                      skills: skills.text.trim(),
+                      experience: readExperience(),
+                    ),
+                  ),
+                ]),
 
-                addButton('Add Education', addEducation),
-
-                const SizedBox(height: 18),
-
-                sectionHeader('Work Experience', Icons.work_outline),
-                const SizedBox(height: 15),
-
-                ...List.generate(experience.length, (index) {
-                  final entry = experience[index];
-                  // The key keeps each undo with its own job.
-                  return KeyedSubtree(
-                    key: ObjectKey(entry),
-                    child: entryCard(
-                      title: 'Experience ${index + 1}',
-                      onRemove: experience.length > 1
-                          ? () => removeEntry(experience, index)
+                section('Education', Icons.school_outlined, appGreen, [
+                  ...List.generate(education.length, (index) {
+                    final entry = education[index];
+                    return entryCard(
+                      title: 'Education ${index + 1}',
+                      onRemove: education.length > 1
+                          ? () => removeEntry(education, index)
                           : null,
                       children: [
-                        field('Company Name', entry['company']!),
-                        field('Job Title', entry['role']!),
-                        field(
-                          'Responsibilities and achievements',
-                          entry['description']!,
-                          maxLines: 4,
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: AiImproveButton(
+                        field('Institution', entry['institution']!),
+                        field('Degree / Qualification', entry['degree']!),
+                        field('Graduation Year', entry['year']!),
+                      ],
+                    );
+                  }),
+                  addButton('Add Education', addEducation),
+                ]),
+
+                section('Work Experience', Icons.work_outline, appAmber, [
+                  ...List.generate(experience.length, (index) {
+                    final entry = experience[index];
+                    // The key keeps each undo with its own job.
+                    return KeyedSubtree(
+                      key: ObjectKey(entry),
+                      child: entryCard(
+                        title: 'Experience ${index + 1}',
+                        onRemove: experience.length > 1
+                            ? () => removeEntry(experience, index)
+                            : null,
+                        children: [
+                          field('Company Name', entry['company']!),
+                          field('Job Title', entry['role']!),
+                          field(
+                            'Responsibilities and achievements',
+                            entry['description']!,
+                            maxLines: 4,
+                          ),
+                          AiImproveButton(
                             controller: entry['description']!,
                             problem: () =>
                                 entry['description']!.text.trim().isEmpty
@@ -463,24 +415,26 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                               Experience.fromJson(textOf(entry)),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
+                        ],
+                      ),
+                    );
+                  }),
+                  addButton('Add Experience', addExperience),
+                ]),
 
-                addButton('Add Experience', addExperience),
+                section('Skills', Icons.psychology_outlined, appBlue, [
+                  field(
+                    'Enter skills separated by commas',
+                    skills,
+                    maxLines: 3,
+                  ),
+                ]),
 
-                const SizedBox(height: 18),
-
-                sectionHeader('Skills', Icons.psychology_outlined),
-                const SizedBox(height: 15),
-                field('Enter skills separated by commas', skills, maxLines: 3),
-
-                ...optionalSection(
+                optionalSection(
                   'Projects',
                   'Project',
                   Icons.code,
+                  appPurple,
                   projects,
                   {
                     'title': 'Project Title',
@@ -488,10 +442,11 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                     'description': 'Description',
                   },
                 ),
-                ...optionalSection(
+                optionalSection(
                   'Certifications',
                   'Certification',
                   Icons.verified_outlined,
+                  appGreen,
                   certifications,
                   {
                     'name': 'Certification Name',
@@ -499,23 +454,21 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                     'year': 'Year',
                   },
                 ),
-                ...optionalSection(
+                optionalSection(
                   'Languages',
                   'Language',
                   Icons.translate,
+                  appAmber,
                   languages,
                   {'name': 'Language', 'level': 'Proficiency (e.g. Fluent)'},
                 ),
 
-                const SizedBox(height: 28),
-
+                const SizedBox(height: 8),
                 AppButton(
                   label: 'Save Resume',
                   icon: Icons.save_outlined,
                   onPressed: saveResume,
                 ),
-
-                const SizedBox(height: 30),
               ],
             ),
           ),
@@ -524,21 +477,31 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
     );
   }
 
-  Widget sectionHeader(String title, IconData icon) {
-    return Row(
-      children: [
-        Icon(icon, color: appBlue, size: 22),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+  /// One part of the form in a card.
+  Widget section(
+    String title,
+    IconData icon,
+    Color color,
+    List<Widget> children,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                IconBadge(icon, color: color, size: 38),
+                const SizedBox(width: 12),
+                Expanded(child: SectionHeading(title)),
+              ],
             ),
-          ),
+            const SizedBox(height: 18),
+            ...children,
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -563,22 +526,7 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
             : null,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(color: appMuted),
-          filled: true,
-          fillColor: appSurface,
-          contentPadding: const EdgeInsets.all(17),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFF252E48)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFF252E48)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: appBlue, width: 1.5),
-          ),
+          alignLabelWithHint: maxLines > 1,
         ),
       ),
     );
@@ -591,13 +539,14 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       decoration: BoxDecoration(
-        color: appSurface,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFF252E48)),
+        color: appSurfaceHigh,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: appBorder),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
@@ -630,12 +579,6 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       onPressed: onPressed,
       icon: const Icon(Icons.add),
       label: Text(title),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: appBlue,
-        minimumSize: const Size(double.infinity, 48),
-        side: const BorderSide(color: appBlue),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-      ),
     );
   }
 }

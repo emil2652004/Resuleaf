@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../brand.dart';
-import '../../main.dart' show background;
+import '../../ui.dart';
 
 /// Plays the logo's animation over [child] once, when the app starts. The app
 /// is already loading underneath. A tap skips the animation, and people who
@@ -98,13 +98,13 @@ class _SplashFrame extends StatelessWidget {
       opacity: 1 - progress(_SplashScreenState.fadeStart, 0.3),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: background,
+          color: appBackground,
           gradient: RadialGradient(
             center: const Alignment(0, -0.1),
             radius: 0.4 + 0.6 * glow,
             colors: [
-              Color.lerp(background, const Color(0xFF20245A), glow)!,
-              background,
+              Color.lerp(appBackground, const Color(0xFF20245A), glow)!,
+              appBackground,
             ],
           ),
         ),

@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
+import '../resume_builder/resume_model.dart';
 import 'ai_prefs.dart';
 import 'ai_service.dart';
 import 'ai_widgets.dart';
@@ -37,11 +38,7 @@ class _AtsScreenState extends State<AtsScreen> with AiRequestState {
   Widget build(BuildContext context) {
     final result = _result;
     return Scaffold(
-      backgroundColor: appBackground,
-      appBar: AppBar(
-        backgroundColor: appBackground,
-        title: const Text('ATS Checker'),
-      ),
+      appBar: AppBar(title: const Text('ATS Checker')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -51,7 +48,7 @@ class _AtsScreenState extends State<AtsScreen> with AiRequestState {
               const Text(
                 'Many employers filter resumes by software first. See how well '
                 'yours matches a job.',
-                style: TextStyle(color: appMuted),
+                style: TextStyle(color: appMuted, height: 1.45),
               ),
               const SizedBox(height: 18),
               JobForm(
@@ -85,24 +82,33 @@ class _AtsScreenState extends State<AtsScreen> with AiRequestState {
   }
 
   List<Widget> _report(AtsReport report) => [
-    Center(child: ScoreRing(report.score)),
-    const SizedBox(height: 10),
-    const Text(
-      'An estimate. Every employer’s system works differently.',
-      textAlign: TextAlign.center,
-      style: TextStyle(color: appMuted, fontSize: 12),
+    AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 18),
+      child: Column(
+        children: [
+          ScoreRing(report.score),
+          const SizedBox(height: 14),
+          const Text(
+            'An estimate. Every employer’s system works differently.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: appMuted, fontSize: 12, height: 1.4),
+          ),
+        ],
+      ),
     ),
-    const SizedBox(height: 20),
+    const SizedBox(height: 14),
     if (report.fixes.isNotEmpty)
       AiCard(
         title: 'Top fixes',
+        icon: Icons.build_outlined,
         children: [
           for (final (i, fix) in report.fixes.indexed)
             _line(
               Text(
                 '${i + 1}.',
                 style: const TextStyle(
-                  color: appBlue,
+                  color: appLink,
+                  height: 1.4,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -112,6 +118,8 @@ class _AtsScreenState extends State<AtsScreen> with AiRequestState {
       ),
     AiCard(
       title: 'Matched keywords (${report.matchedKeywords.length})',
+      icon: Icons.check,
+      color: appGreen,
       children: [
         report.matchedKeywords.isEmpty
             ? const Text('None yet', style: TextStyle(color: appMuted))
@@ -120,6 +128,8 @@ class _AtsScreenState extends State<AtsScreen> with AiRequestState {
     ),
     AiCard(
       title: 'Missing keywords (${report.missingKeywords.length})',
+      icon: Icons.search_off,
+      color: appAmber,
       children: [
         if (report.missingKeywords.isEmpty)
           const Text('None', style: TextStyle(color: appMuted))
@@ -136,10 +146,15 @@ class _AtsScreenState extends State<AtsScreen> with AiRequestState {
     if (report.warnings.isNotEmpty)
       AiCard(
         title: 'Formatting warnings',
+        icon: Icons.warning_amber,
+        color: appAmber,
         children: [
           for (final warning in report.warnings)
             _line(
-              const Icon(Icons.warning_amber, color: appAmber, size: 18),
+              const Padding(
+                padding: EdgeInsets.only(top: 7),
+                child: Icon(Icons.circle, color: appAmber, size: 6),
+              ),
               warning,
             ),
         ],
@@ -153,7 +168,7 @@ class _AtsScreenState extends State<AtsScreen> with AiRequestState {
       children: [
         leading,
         const SizedBox(width: 10),
-        Expanded(child: Text(text)),
+        Expanded(child: Text(text, style: const TextStyle(height: 1.4))),
       ],
     ),
   );

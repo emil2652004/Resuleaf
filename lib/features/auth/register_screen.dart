@@ -49,6 +49,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (_sentTo != null) {
       return AuthScaffold(
         title: 'Check your email',
+        icon: Icons.mark_email_unread_outlined,
         subtitle:
             'We sent a link to $_sentTo. Open it on this phone to confirm '
             'your account. If you already have an account, sign in instead.',

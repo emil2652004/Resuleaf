@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
+import '../resume_builder/resume_model.dart';
+import '../resume_builder/template_picker.dart';
 
 /// "5 Jan 2027, 09:30" in the device's time zone.
 String formatUpdated(DateTime time) {
@@ -29,35 +31,20 @@ class ResumeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final template =
-        resumeTemplates[resume.templateIndex.clamp(
-          0,
-          resumeTemplates.length - 1,
-        )];
+    final template = resume.templateIndex.clamp(0, resumeTemplates.length - 1);
 
-    return Material(
-      color: appSurface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
-        side: const BorderSide(color: Color(0xFF252E48)),
+    return AppTile(
+      onTap: onTap,
+      leading: SizedBox(
+        width: 44,
+        height: 58,
+        child: FittedBox(child: TemplateThumbnail(template)),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-        leading: const Icon(Icons.description_outlined, color: appBlue),
-        title: Text(
-          resume.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text(
-          'Updated ${formatUpdated(resume.updatedAt)}\n$template',
-          style: const TextStyle(color: appMuted, fontSize: 12),
-        ),
-        trailing: trailing,
-      ),
+      title: resume.title,
+      titleLines: 2,
+      subtitle: 'Updated ${formatUpdated(resume.updatedAt)}',
+      below: AppPill(resumeTemplates[template]),
+      trailing: trailing,
     );
   }
 }

@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../billing/pro_screen.dart';
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
+import '../resume_builder/resume_model.dart';
 import 'resume_actions.dart';
 import 'resume_list_notifier.dart';
 import 'resume_tile.dart';
@@ -21,41 +22,49 @@ class ResumesScreen extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-          child: Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'My Resumes',
-                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
-                ),
-              ),
-              IconButton(
-                tooltip: 'New resume',
-                onPressed: () => openResumeBuilder(context),
-                icon: const Icon(Icons.add, color: appBlue),
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(20, 20, 16, 14),
+          child: PageHeading(
+            'My Resumes',
+            subtitle: resumes.isEmpty
+                ? null
+                : 'Tap one to preview and share it.',
+            trailing: IconButton.filled(
+              tooltip: 'New resume',
+              onPressed: () => openResumeBuilder(context),
+              icon: const Icon(Icons.add),
+            ),
           ),
         ),
         if (notifier.syncFailed)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.cloud_off_outlined, color: appMuted),
-            title: const Text(
-              'Not synced. Your resumes are saved on this device.',
-              style: TextStyle(color: appMuted),
-            ),
-            trailing: TextButton(
-              onPressed: notifier.isSyncing ? null : notifier.sync,
-              child: const Text('Retry'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: AppCard(
+              padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+              borderColor: appAmber.withValues(alpha: 0.35),
+              child: Row(
+                children: [
+                  const Icon(Icons.cloud_off_outlined, color: appAmber),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Not synced. Your resumes are saved on this device.',
+                      style: TextStyle(fontSize: 13, height: 1.35),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: notifier.isSyncing ? null : notifier.sync,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
             ),
           ),
         Expanded(
           child: notifier.isLoading || (resumes.isEmpty && notifier.isSyncing)
-              ? const Center(child: CircularProgressIndicator(color: appBlue))
+              ? const Center(child: CircularProgressIndicator())
               : notifier.loadFailed
               ? _message(
+                  Icons.error_outline,
                   'Could not load your resumes',
                   'Your saved files have not been changed.',
                   'Try again',
@@ -63,6 +72,7 @@ class ResumesScreen extends StatelessWidget {
                 )
               : resumes.isEmpty
               ? _message(
+                  Icons.description_outlined,
                   'No resumes yet',
                   'Your created resumes will appear here.',
                   'Create your first resume',
@@ -93,6 +103,10 @@ class ResumesScreen extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 22),
+        decoration: BoxDecoration(
+          color: Colors.redAccent.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(20),
+        ),
         child: const Icon(Icons.delete_outline, color: Colors.redAccent),
       ),
       child: ResumeTile(
@@ -131,7 +145,6 @@ class ResumesScreen extends StatelessWidget {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialog) => AlertDialog(
-            backgroundColor: appSurface,
             title: const Text('Rename resume'),
             content: TextFormField(
               initialValue: title,
@@ -173,7 +186,6 @@ class ResumesScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        backgroundColor: appSurface,
         title: const Text('Delete resume?'),
         content: Text('"${resume.title}" will be permanently deleted.'),
         actions: [
@@ -203,6 +215,7 @@ class ResumesScreen extends StatelessWidget {
   }
 
   Widget _message(
+    IconData icon,
     String title,
     String text,
     String button,
@@ -211,23 +224,12 @@ class ResumesScreen extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const Icon(Icons.description_outlined, size: 55, color: appBlue),
-            const SizedBox(height: 15),
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: appMuted, fontSize: 12),
-            ),
-            const SizedBox(height: 15),
-            TextButton(onPressed: onPressed, child: Text(button)),
-          ],
+        child: EmptyState(
+          icon: icon,
+          title: title,
+          text: text,
+          button: button,
+          onPressed: onPressed,
         ),
       ),
     );

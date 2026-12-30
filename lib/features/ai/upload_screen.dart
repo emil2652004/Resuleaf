@@ -4,7 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../billing/pro_screen.dart';
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
+import '../resume_builder/resume_model.dart';
 import '../resumes/resume_actions.dart';
 import 'ai_service.dart';
 import 'ai_widgets.dart';
@@ -100,32 +101,35 @@ class _UploadScreenState extends State<UploadScreen> with AiRequestState {
     final draft = _draft;
     final idle = !aiBusy && !_picking;
     return Scaffold(
-      backgroundColor: appBackground,
-      appBar: AppBar(
-        backgroundColor: appBackground,
-        title: const Text('Upload Resume'),
-      ),
+      appBar: AppBar(title: const Text('Upload Resume')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.upload_file, size: 60, color: appBlue),
-              const SizedBox(height: 18),
+              const HeroIcon(Icons.upload_file, color: appGreen),
+              const SizedBox(height: 12),
               const Text(
                 'Start from the resume you have',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               const Text(
                 'Choose a PDF or Word (DOCX) file up to 5 MB. Scanned pages '
                 'and password-protected files do not work.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: appMuted),
+                style: TextStyle(color: appMuted, height: 1.45),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              const Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [AppPill('PDF'), AppPill('DOCX')],
+              ),
+              const SizedBox(height: 28),
               if (aiBusy)
                 const AiProgress('Reading your resume…')
               else ...[

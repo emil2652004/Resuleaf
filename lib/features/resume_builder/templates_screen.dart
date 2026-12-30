@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
+import '../../ui.dart';
 import '../resumes/resume_actions.dart';
 import 'pdf/resume_pdf.dart';
-import 'resume_builder_screen.dart';
+import 'resume_model.dart';
 import 'template_picker.dart';
 
 Future<void> openTemplates(BuildContext context) => Navigator.push(
@@ -69,11 +70,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: appBackground,
-      appBar: AppBar(
-        backgroundColor: appBackground,
-        title: const Text('Templates'),
-      ),
+      appBar: AppBar(title: const Text('Templates')),
       body: SafeArea(
         child: Column(
           children: [
@@ -93,11 +90,12 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                   await ResumeFonts.load(),
                 ).save(),
                 useActions: false,
+                scrollViewDecoration: const BoxDecoration(color: appField),
                 initialPageFormat: PdfPageFormat.a4,
                 pdfPreviewPageDecoration: const BoxDecoration(
                   color: Colors.white,
                 ),
-                loadingWidget: const CircularProgressIndicator(color: appBlue),
+                loadingWidget: const CircularProgressIndicator(),
                 onError: (_, _) => const Center(
                   child: Text('This template could not be shown.'),
                 ),

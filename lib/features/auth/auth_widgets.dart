@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../resume_builder/resume_builder_screen.dart';
+import '../../brand.dart';
+import '../../ui.dart';
 import 'auth_service.dart';
 
 String? validateEmail(String? value) {
@@ -23,33 +24,47 @@ class AuthScaffold extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
+    this.icon,
     required this.children,
   });
 
   final String title;
   final String subtitle;
+
+  /// Shown at the top in place of the logo.
+  final IconData? icon;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: appBackground,
-      appBar: AppBar(backgroundColor: appBackground),
+      appBar: AppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: icon == null
+                    ? const ExcludeSemantics(child: AppLogo(size: 60))
+                    : IconBadge(icon!, size: 60),
+              ),
+              const SizedBox(height: 18),
               Text(
                 title,
                 style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
+                  letterSpacing: -0.6,
                 ),
               ),
               const SizedBox(height: 8),
-              Text(subtitle, style: const TextStyle(color: appMuted)),
+              Text(
+                subtitle,
+                style: const TextStyle(color: appMuted, height: 1.45),
+              ),
               const SizedBox(height: 28),
               ...children,
             ],
@@ -60,7 +75,7 @@ class AuthScaffold extends StatelessWidget {
   }
 }
 
-class AuthField extends StatelessWidget {
+class AuthField extends StatefulWidget {
   const AuthField({
     super.key,
     required this.controller,
@@ -79,21 +94,41 @@ class AuthField extends StatelessWidget {
   final Iterable<String>? autofillHints;
 
   @override
+  State<AuthField> createState() => _AuthFieldState();
+}
+
+class _AuthFieldState extends State<AuthField> {
+  late bool _hidden = widget.isPassword;
+
+  @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextFormField(
-        controller: controller,
-        validator: validator,
-        obscureText: isPassword,
-        keyboardType: keyboardType,
-        autofillHints: autofillHints,
+        controller: widget.controller,
+        validator: widget.validator,
+        obscureText: _hidden,
+        // Also while a password is visible, the keyboard must not learn it.
+        enableSuggestions: !widget.isPassword,
+        keyboardType: widget.keyboardType,
+        autofillHints: widget.autofillHints,
         autocorrect: false,
         decoration: InputDecoration(
-          labelText: label,
-          filled: true,
-          fillColor: appSurface,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          labelText: widget.label,
+          prefixIcon: Icon(
+            widget.isPassword ? Icons.lock_outline : Icons.mail_outline,
+          ),
+          suffixIcon: widget.isPassword
+              ? IconButton(
+                  tooltip: _hidden ? 'Show password' : 'Hide password',
+                  onPressed: () => setState(() => _hidden = !_hidden),
+                  icon: Icon(
+                    _hidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                )
+              : null,
         ),
       ),
     );
@@ -176,9 +211,6 @@ class _AuthFormState extends State<AuthForm> {
               ),
             FilledButton(
               onPressed: _busy ? null : _submit,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
               child: _busy
                   ? const SizedBox.square(
                       dimension: 20,
@@ -187,12 +219,24 @@ class _AuthFormState extends State<AuthForm> {
                   : Text(widget.submitLabel),
             ),
             if (widget.googleSignIn != null) ...[
-              const SizedBox(height: 12),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  children: [
+                    Expanded(child: Divider()),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: Text(
+                        'or',
+                        style: TextStyle(color: appMuted, fontSize: 13),
+                      ),
+                    ),
+                    Expanded(child: Divider()),
+                  ],
+                ),
+              ),
               OutlinedButton.icon(
                 onPressed: _busy ? null : () => _run(widget.googleSignIn!),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
                 icon: const Icon(Icons.account_circle_outlined),
                 label: const Text('Continue with Google'),
               ),

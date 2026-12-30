@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
+import '../resume_builder/resume_model.dart';
 import '../resumes/resume_actions.dart';
 import 'ai_service.dart';
 import 'ai_widgets.dart';
@@ -73,11 +74,7 @@ class _TailorScreenState extends State<TailorScreen> with AiRequestState {
   Widget build(BuildContext context) {
     final result = _result;
     return Scaffold(
-      backgroundColor: appBackground,
-      appBar: AppBar(
-        backgroundColor: appBackground,
-        title: const Text('Job Tailoring'),
-      ),
+      appBar: AppBar(title: const Text('Job Tailoring')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -87,7 +84,7 @@ class _TailorScreenState extends State<TailorScreen> with AiRequestState {
               const Text(
                 'Get a summary and skills list that fit one job, using only '
                 'what your resume already says.',
-                style: TextStyle(color: appMuted),
+                style: TextStyle(color: appMuted, height: 1.45),
               ),
               const SizedBox(height: 18),
               JobForm(
@@ -116,9 +113,11 @@ class _TailorScreenState extends State<TailorScreen> with AiRequestState {
   List<Widget> _suggestions(ResumeData resume, TailorSuggestion suggestion) => [
     AiCard(
       title: 'Summary',
+      icon: Icons.subject,
+      color: appPurple,
       children: [
-        LabeledText('Now', resume.summary, muted: true),
-        LabeledText('Suggestion', suggestion.summary),
+        LabeledText('Now', resume.summary),
+        LabeledText('Suggestion', suggestion.summary, suggestion: true),
         _choice(
           'Use this summary',
           _useSummary,
@@ -128,11 +127,13 @@ class _TailorScreenState extends State<TailorScreen> with AiRequestState {
     ),
     AiCard(
       title: 'Skills',
+      icon: Icons.psychology_outlined,
       children: [
-        LabeledText('Now', resume.skills, muted: true),
+        LabeledText('Now', resume.skills),
         LabeledText(
           'Suggestion: most relevant first',
           mergeSkills(suggestion.skills, resume.skills),
+          suggestion: true,
         ),
         _choice('Use these skills', _useSkills, (value) => _useSkills = value),
       ],
@@ -140,6 +141,8 @@ class _TailorScreenState extends State<TailorScreen> with AiRequestState {
     if (suggestion.missingSkills.isNotEmpty)
       AiCard(
         title: 'Asked for, but not in your resume',
+        icon: Icons.search_off,
+        color: appAmber,
         children: [
           KeywordChips(suggestion.missingSkills, color: appAmber),
           const SizedBox(height: 10),

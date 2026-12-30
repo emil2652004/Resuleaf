@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../ui.dart';
 import '../billing/billing_service.dart';
 import '../billing/pro_screen.dart';
-import '../resume_builder/resume_builder_screen.dart';
 import '../resumes/resume_list_notifier.dart';
 import '../settings/settings_screen.dart';
 import 'auth_service.dart';
@@ -27,7 +27,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: appSurface,
         title: const Text('Delete account?'),
         content: Text(
           'This permanently deletes your account and its resumes, both online '
@@ -74,60 +73,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = context.watch<AuthService>();
     final billing = context.watch<BillingService>();
 
+    final email = auth.user?.email ?? '';
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       children: [
-        const Text(
-          'Profile',
-          style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-        ),
+        const PageHeading('Profile', subtitle: 'Your account and plan.'),
         const SizedBox(height: 20),
-        Card(
-          color: appSurface,
-          child: ListTile(
-            leading: const Icon(Icons.person_outline, color: appBlue),
-            title: Text(auth.user?.email ?? ''),
-            subtitle: const Text(
-              'Signed in',
-              style: TextStyle(color: appMuted),
-            ),
-          ),
+        AppTile(
+          leading: ExcludeSemantics(child: _avatar(email)),
+          title: email,
+          subtitle: 'Signed in',
         ),
         if (billing.available) ...[
-          const SizedBox(height: 8),
-          Card(
-            color: appSurface,
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              onTap: () => openPro(context),
-              leading: const Icon(Icons.workspace_premium, color: appBlue),
-              title: Text(billing.isPro ? 'Pro plan' : 'Free plan'),
-              subtitle: Text(
-                billing.isPro ? 'Manage your plan' : 'See what Pro adds',
-                style: const TextStyle(color: appMuted),
-              ),
-              trailing: const Icon(Icons.chevron_right, color: appMuted),
+          const SizedBox(height: 12),
+          AppTile(
+            onTap: () => openPro(context),
+            leading: const IconBadge(
+              Icons.workspace_premium,
+              color: appAmber,
+              size: 46,
             ),
+            title: billing.isPro ? 'Pro plan' : 'Free plan',
+            subtitle: billing.isPro ? 'Manage your plan' : 'See what Pro adds',
           ),
         ],
-        const SizedBox(height: 8),
-        Card(
-          color: appSurface,
-          clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            onTap: () => openSettings(context),
-            leading: const Icon(Icons.settings_outlined, color: appBlue),
-            title: const Text('Settings'),
-            trailing: const Icon(Icons.chevron_right, color: appMuted),
-          ),
+        const SizedBox(height: 12),
+        AppTile(
+          onTap: () => openSettings(context),
+          leading: const IconBadge(Icons.settings_outlined, size: 46),
+          title: 'Settings',
+          subtitle: 'Privacy and app information',
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 28),
         OutlinedButton.icon(
           onPressed: _busy ? null : auth.signOut,
           icon: const Icon(Icons.logout),
           label: const Text('Sign out'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         TextButton.icon(
           onPressed: _busy ? null : _deleteAccount,
           style: TextButton.styleFrom(
@@ -139,4 +123,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ],
     );
   }
+
+  /// The first letter of the email address.
+  Widget _avatar(String email) => Container(
+    width: 46,
+    height: 46,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: appGradient,
+    ),
+    child: Text(
+      email.isEmpty ? '' : email[0].toUpperCase(),
+      textScaler: TextScaler.noScaling,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+  );
 }

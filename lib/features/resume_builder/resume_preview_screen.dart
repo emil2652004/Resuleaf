@@ -5,8 +5,9 @@ import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
 import '../../brand.dart';
+import '../../ui.dart';
 import 'pdf/resume_pdf.dart';
-import 'resume_builder_screen.dart';
+import 'resume_model.dart';
 import 'template_picker.dart';
 
 class ResumePreviewScreen extends StatefulWidget {
@@ -25,9 +26,6 @@ class ResumePreviewScreen extends StatefulWidget {
 
 class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
   late int selectedTemplate;
-
-  static const Color background = Color(0xFF080B16);
-  static const Color blue = Color(0xFF657BFF);
 
   @override
   void initState() {
@@ -49,27 +47,16 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
     final fileName = '${appName}_${owner.isEmpty ? 'Resume' : owner}.pdf';
 
     return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: background,
-        title: const Text('Resume Preview'),
-      ),
+      appBar: AppBar(title: const Text('Resume Preview')),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Choose your template',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 12),
+                const SectionHeading('Choose your template'),
+                const SizedBox(height: 10),
                 TemplatePicker(
                   selected: selectedTemplate,
                   onSelected: (index) {
@@ -97,15 +84,20 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
                   icon: const Icon(Icons.share, semanticLabel: 'Share PDF'),
                 ),
               ],
+              actionBarTheme: const PdfActionBarTheme(
+                backgroundColor: appSurface,
+                iconColor: Colors.white,
+                elevation: 0,
+              ),
+              scrollViewDecoration: const BoxDecoration(color: appField),
               canChangePageFormat: false,
               canChangeOrientation: false,
+              canDebug: false,
               initialPageFormat: PdfPageFormat.a4,
               pdfPreviewPageDecoration: const BoxDecoration(
                 color: Colors.white,
               ),
-              loadingWidget: const Center(
-                child: CircularProgressIndicator(color: blue),
-              ),
+              loadingWidget: const Center(child: CircularProgressIndicator()),
               onError: (context, error) => Center(
                 child: Text(
                   'Unable to generate PDF: $error',

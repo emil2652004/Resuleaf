@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
+import '../resume_builder/resume_model.dart';
 import '../resumes/resume_actions.dart';
 import '../resumes/resume_list_notifier.dart';
 import '../resumes/resume_tile.dart';
@@ -17,11 +18,11 @@ class AiToolsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       children: [
-        const Text(
+        const PageHeading(
           'AI Tools',
-          style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          subtitle: 'Get your resume ready for the next job.',
         ),
         const SizedBox(height: 20),
         _tool(
@@ -35,7 +36,7 @@ class AiToolsScreen extends StatelessWidget {
           Icons.analytics_outlined,
           'ATS Checker',
           'Score your resume against a job',
-          const Color(0xFFA56BFF),
+          appPurple,
           () => openAtsChecker(context),
         ),
         _tool(
@@ -53,11 +54,8 @@ class AiToolsScreen extends StatelessWidget {
           () => openUpload(context),
         ),
         const AiUsageText(),
-        const SizedBox(height: 16),
-        const Text(
-          aiPrivacyNotice,
-          style: TextStyle(color: appMuted, fontSize: 12, height: 1.4),
-        ),
+        const SizedBox(height: 14),
+        const InfoNote(aiPrivacyNotice, icon: Icons.shield_outlined),
       ],
     );
   }
@@ -71,27 +69,11 @@ class AiToolsScreen extends StatelessWidget {
   ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: appSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(17),
-          side: const BorderSide(color: appBorder),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          onTap: onTap,
-          contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-          leading: Icon(icon, color: color),
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          subtitle: Text(
-            subtitle,
-            style: const TextStyle(color: appMuted, fontSize: 12),
-          ),
-          trailing: const Icon(Icons.chevron_right, color: appMuted),
-        ),
+      child: AppTile(
+        onTap: onTap,
+        leading: IconBadge(icon, color: color, size: 46),
+        title: title,
+        subtitle: subtitle,
       ),
     );
   }
@@ -107,10 +89,9 @@ Future<void> openAiWriter(BuildContext context) async {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: appBackground,
       builder: (sheet) => ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         children: [
           const Text(
             'Which resume?',

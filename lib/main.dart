@@ -32,6 +32,7 @@ import 'features/resumes/resumes_screen.dart';
 import 'features/resumes/synced_resume_repository.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/splash/splash_screen.dart';
+import 'ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,12 +58,6 @@ Future<void> main() async {
     ),
   );
 }
-
-const Color background = Color(0xFF080B16);
-const Color surface = Color(0xFF11182B);
-const Color primaryBlue = Color(0xFF657BFF);
-const Color purple = Color(0xFFA56BFF);
-const Color muted = Color(0xFF929BB5);
 
 class ResumeAIApp extends StatelessWidget {
   /// Null when the app was built without the Supabase settings.
@@ -168,15 +163,7 @@ class ResumeAIApp extends StatelessWidget {
       key: ValueKey(state),
       debugShowCheckedModeBanner: false,
       title: appName,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: background,
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: primaryBlue,
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: buildAppTheme(),
       home: home,
     );
   }
@@ -225,8 +212,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
       bottomNavigationBar: NavigationBar(
-        backgroundColor: surface,
-        indicatorColor: primaryBlue.withValues(alpha: 0.2),
         selectedIndex: selectedIndex,
         onDestinationSelected: (index) {
           setState(() => selectedIndex = index);
@@ -239,14 +224,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           NavigationDestination(
             icon: Icon(Icons.description_outlined),
+            selectedIcon: Icon(Icons.description),
             label: 'Resumes',
           ),
           NavigationDestination(
             icon: Icon(Icons.auto_awesome_outlined),
+            selectedIcon: Icon(Icons.auto_awesome),
             label: 'AI Tools',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
             label: 'Profile',
           ),
         ],
@@ -261,258 +249,84 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // App header
-          Row(
-            children: [
-              Container(
-                height: 46,
-                width: 46,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(15),
-                  gradient: logoBackground,
-                ),
-                alignment: Alignment.center,
-                child: const AppLogo(size: 34),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Shrinks rather than breaking in the middle of the name.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        appName,
-                        style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      'YOUR CAREER. UPGRADED BY AI.',
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: 11,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: () => openSettings(context),
-                icon: const Icon(Icons.settings_outlined),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 32),
-
-          const Text(
-            'Hello, there 👋',
-            style: TextStyle(color: muted, fontSize: 15),
-          ),
-          const SizedBox(height: 7),
-          const Text(
+          buildHeader(),
+          const SizedBox(height: 26),
+          const PageHeading(
             'Build your future.',
-            style: TextStyle(
-              fontSize: 29,
-              fontWeight: FontWeight.bold,
-              letterSpacing: -0.8,
+            subtitle: 'Create a resume that gets you noticed.',
+          ),
+          const SizedBox(height: 20),
+          buildBanner(),
+          const SizedBox(height: 20),
+          pair(
+            statCard(
+              'My Resumes',
+              notifier.isLoading || notifier.loadFailed
+                  ? '–'
+                  : '${notifier.resumes.length}',
+              Icons.description_outlined,
+              appBlue,
+              () => setState(() => selectedIndex = 1),
+            ),
+            statCard(
+              'ATS Analyses',
+              '${context.watch<AiPrefs>().atsCount}',
+              Icons.analytics_outlined,
+              appPurple,
+              () => openAtsChecker(context),
             ),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Create a resume that gets you noticed.',
-            style: TextStyle(color: muted, fontSize: 14),
-          ),
-
-          const SizedBox(height: 25),
-
-          // AI Resume Builder banner
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF3549B8),
-                  Color(0xFF633C9B),
-                  Color(0xFF25214F),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: primaryBlue.withValues(alpha: 0.18),
-                  blurRadius: 25,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.auto_awesome, color: Colors.white),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'AI POWERED RESUME BUILDER',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Your next opportunity\nstarts here.',
-                  style: TextStyle(
-                    fontSize: 25,
-                    height: 1.25,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Create a professional resume with the power of AI.',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: () => openResumeBuilder(context),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF343B8F),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 14,
-                    ),
-                  ),
-                  icon: const Icon(Icons.add, size: 19),
-                  label: const Text(
-                    'Create Resume',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 27),
-
-          // Statistics
-          Row(
-            children: [
-              Expanded(
-                child: statCard(
-                  'My Resumes',
-                  notifier.isLoading || notifier.loadFailed
-                      ? '–'
-                      : '${notifier.resumes.length}',
-                  Icons.description_outlined,
-                  primaryBlue,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: statCard(
-                  'ATS Analyses',
-                  '${context.watch<AiPrefs>().atsCount}',
-                  Icons.analytics_outlined,
-                  purple,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 29),
-
-          // Quick actions
-          sectionTitle(
+          const SizedBox(height: 28),
+          SectionHeading(
             'Quick Actions',
-            'Explore tools',
+            action: 'Explore tools',
             onAction: () => setState(() => selectedIndex = 2),
           ),
-          const SizedBox(height: 15),
-
-          Row(
-            children: [
-              Expanded(
-                child: actionCard(
-                  Icons.auto_awesome,
-                  'AI Writer',
-                  'Improve your content',
-                  primaryBlue,
-                  () => openAiWriter(context),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: actionCard(
-                  Icons.analytics_outlined,
-                  'ATS Checker',
-                  'Check your resume',
-                  purple,
-                  () => openAtsChecker(context),
-                ),
-              ),
-            ],
+          const SizedBox(height: 10),
+          pair(
+            actionCard(
+              Icons.auto_awesome,
+              'AI Writer',
+              'Improve your content',
+              appBlue,
+              () => openAiWriter(context),
+            ),
+            actionCard(
+              Icons.analytics_outlined,
+              'ATS Checker',
+              'Check your resume',
+              appPurple,
+              () => openAtsChecker(context),
+            ),
           ),
-
           const SizedBox(height: 12),
-
-          Row(
-            children: [
-              Expanded(
-                child: actionCard(
-                  Icons.upload_file,
-                  'Upload Resume',
-                  'Import existing resume',
-                  const Color(0xFF28D49B),
-                  () => openUpload(context),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: actionCard(
-                  Icons.dashboard_customize_outlined,
-                  'Templates',
-                  'Explore designs',
-                  const Color(0xFFFFB45E),
-                  () => openTemplates(context),
-                ),
-              ),
-            ],
+          pair(
+            actionCard(
+              Icons.upload_file,
+              'Upload Resume',
+              'Import existing resume',
+              appGreen,
+              () => openUpload(context),
+            ),
+            actionCard(
+              Icons.dashboard_customize_outlined,
+              'Templates',
+              'Explore designs',
+              appAmber,
+              () => openTemplates(context),
+            ),
           ),
-
-          const SizedBox(height: 29),
-
-          // Recent resumes
-          sectionTitle(
+          const SizedBox(height: 28),
+          SectionHeading(
             'Recent Resumes',
-            'View all',
+            action: 'View all',
             onAction: () => setState(() => selectedIndex = 1),
           ),
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 10),
           if (notifier.isLoading)
-            const Center(child: CircularProgressIndicator(color: primaryBlue))
+            const Center(child: CircularProgressIndicator())
           else if (notifier.loadFailed)
             Center(
               child: TextButton(
@@ -521,7 +335,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             )
           else if (recent.isEmpty)
-            emptyRecent()
+            AppCard(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+              child: EmptyState(
+                title: 'No resumes yet',
+                text: 'Your created resumes will appear here.',
+                button: 'Create your first resume',
+                onPressed: () => openResumeBuilder(context),
+              ),
+            )
           else
             for (final resume in recent)
               Padding(
@@ -531,111 +353,170 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onTap: () => openResumePreview(context, resume),
                 ),
               ),
-
-          const SizedBox(height: 20),
-
-          Center(
-            child: Text(
-              'Made for your next big opportunity ✨',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: muted, fontSize: 12),
-            ),
-          ),
         ],
       ),
     );
   }
 
-  Widget emptyRecent() {
+  Widget buildHeader() {
+    return Row(
+      children: [
+        Container(
+          height: 46,
+          width: 46,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            gradient: logoBackground,
+            border: Border.all(color: appBorder),
+          ),
+          alignment: Alignment.center,
+          child: const AppLogo(size: 34),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Shrinks rather than breaking in the middle of the name.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  appName,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Text(
+                'Your career, upgraded by AI',
+                style: TextStyle(color: appMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Settings',
+          onPressed: () => openSettings(context),
+          style: IconButton.styleFrom(
+            backgroundColor: appSurface,
+            side: const BorderSide(color: appBorder),
+          ),
+          icon: const Icon(Icons.settings_outlined),
+        ),
+      ],
+    );
+  }
+
+  /// The invitation to create a resume.
+  Widget buildBanner() {
+    // Large text needs the logo's room.
+    final showLogo = MediaQuery.textScalerOf(context).scale(10) <= 13;
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF252E48)),
+        borderRadius: BorderRadius.circular(24),
+        gradient: appGradient,
+        boxShadow: [
+          BoxShadow(
+            color: appBlue.withValues(alpha: 0.18),
+            blurRadius: 25,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
-      child: Column(
+      child: Stack(
         children: [
-          Container(
-            height: 58,
-            width: 58,
-            decoration: BoxDecoration(
-              color: primaryBlue.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(18),
+          if (showLogo)
+            const Positioned(
+              right: 8,
+              bottom: 8,
+              child: ExcludeSemantics(child: AppLogo(size: 104)),
             ),
-            child: const Icon(
-              Icons.description_outlined,
-              color: primaryBlue,
-              size: 29,
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your next opportunity\nstarts here.',
+                  // Larger, "opportunity" would not fit on a line.
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.6),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 23,
+                    height: 1.25,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Create a professional resume with the power of AI.',
+                  style: TextStyle(color: appOnGradient, height: 1.4),
+                ),
+                const SizedBox(height: 22),
+                FilledButton.icon(
+                  onPressed: () => openResumeBuilder(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF343B8F),
+                    minimumSize: const Size(64, 50),
+                  ),
+                  icon: const Icon(Icons.add, size: 20),
+                  label: const Text('Create Resume'),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 15),
-          const Text(
-            'No resumes yet',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          const SizedBox(height: 7),
-          const Text(
-            'Your created resumes will appear here.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: muted, fontSize: 12),
-          ),
-          const SizedBox(height: 15),
-          TextButton(
-            onPressed: () => openResumeBuilder(context),
-            child: const Text('Create your first resume →'),
           ),
         ],
       ),
     );
   }
 
-  Widget statCard(String title, String count, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: const Color(0xFF252E48)),
+  /// Two cards next to each other, equally tall.
+  Widget pair(Widget left, Widget right) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: left),
+          const SizedBox(width: 12),
+          Expanded(child: right),
+        ],
       ),
+    );
+  }
+
+  Widget statCard(
+    String title,
+    String count,
+    IconData icon,
+    Color color,
+    VoidCallback onTap,
+  ) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 23),
-          const SizedBox(height: 16),
-          Text(
-            count,
-            style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              IconBadge(icon, color: color, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  count,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 3),
-          Text(title, style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 10),
+          Text(title, style: const TextStyle(color: appMuted, fontSize: 13)),
         ],
       ),
-    );
-  }
-
-  Widget sectionTitle(
-    String title,
-    String action, {
-    required VoidCallback onAction,
-  }) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-        ),
-        TextButton(
-          onPressed: onAction,
-          child: Text(
-            action,
-            style: const TextStyle(color: primaryBlue, fontSize: 12),
-          ),
-        ),
-      ],
     );
   }
 
@@ -646,37 +527,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Color color,
     VoidCallback onTap,
   ) {
-    return InkWell(
+    return AppCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(19),
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(19),
-          border: Border.all(color: const Color(0xFF252E48)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 40,
-              width: 40,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 21),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
-            const SizedBox(height: 5),
-            Text(subtitle, style: const TextStyle(color: muted, fontSize: 12)),
-          ],
-        ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconBadge(icon, color: color),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(color: appMuted, fontSize: 13, height: 1.35),
+          ),
+        ],
       ),
     );
   }

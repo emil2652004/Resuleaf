@@ -30,6 +30,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (_sent) {
       return AuthScaffold(
         title: 'Check your email',
+        icon: Icons.mark_email_unread_outlined,
         // Worded so that it does not reveal which emails have accounts.
         subtitle:
             'If ${_email.text.trim()} has an account, a reset link is on its '

@@ -3,9 +3,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../../brand.dart';
+import '../../ui.dart';
 import '../ai/ai_prefs.dart';
 import '../ai/ai_widgets.dart';
-import '../resume_builder/resume_builder_screen.dart';
 
 Future<void> openSettings(BuildContext context) => Navigator.push(
   context,
@@ -49,11 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: appBackground,
-      appBar: AppBar(
-        backgroundColor: appBackground,
-        title: const Text('Settings'),
-      ),
+      appBar: AppBar(title: const Text('Settings')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -62,15 +58,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SwitchListTile(
                 value: context.watch<AiPrefs>().noticeAcceptedNow,
                 onChanged: _setAi,
+                secondary: const IconBadge(Icons.auto_awesome),
                 title: const Text('Allow AI features'),
                 subtitle: const Text(
                   'When off, the app asks again before it sends anything to '
                   'the AI.',
-                  style: TextStyle(color: appMuted),
+                  style: TextStyle(color: appMuted, fontSize: 13),
                 ),
               ),
+              const Divider(),
               const Padding(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+                padding: EdgeInsets.all(16),
                 child: Text(
                   aiPrivacyNotice,
                   style: TextStyle(color: appMuted, fontSize: 13, height: 1.4),
@@ -79,13 +77,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
             _group('About', [
               ListTile(
+                leading: const IconBadge(Icons.info_outline, color: appPurple),
                 title: const Text('Version'),
                 trailing: Text(
                   _version,
                   style: const TextStyle(color: appMuted, fontSize: 14),
                 ),
               ),
+              const Divider(),
               ListTile(
+                leading: const IconBadge(Icons.code, color: appGreen),
                 title: const Text('Open-source licences'),
                 trailing: const Icon(Icons.chevron_right, color: appMuted),
                 onTap: () => showLicensePage(
@@ -106,18 +107,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-        ),
+        SectionHeading(title),
         const SizedBox(height: 10),
-        Material(
-          color: appSurface,
-          borderRadius: BorderRadius.circular(17),
-          clipBehavior: Clip.antiAlias,
+        AppCard(
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: children,

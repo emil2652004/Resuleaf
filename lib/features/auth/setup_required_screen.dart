@@ -10,6 +10,7 @@ class SetupRequiredScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const AuthScaffold(
       title: 'Sign-in is not set up',
+      icon: Icons.build_outlined,
       subtitle:
           'Copy config/supabase.example.json to config/supabase.json, fill it '
           'in, and run with '

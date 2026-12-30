@@ -5,10 +5,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile/features/ai/ai_widgets.dart';
 import 'package:mobile/features/onboarding/onboarding.dart';
-import 'package:mobile/features/resume_builder/resume_builder_screen.dart';
 import 'package:mobile/main.dart';
+import 'package:mobile/ui.dart';
 
 import 'fake_ai_service.dart';
 import 'fake_auth_service.dart';
@@ -31,6 +30,17 @@ Future<void> loadFonts() async {
     }
     await loader.load();
   }
+  // Only for the pictures; without it icons are drawn as empty squares.
+  final icons = File(
+    '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/'
+    'material_fonts/materialicons-regular.otf',
+  );
+  if (outputFolder != null && icons.existsSync()) {
+    final bytes = icons.readAsBytesSync();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+  }
 }
 
 /// Every screen, on a narrow phone. An overflow fails the test by itself.
@@ -46,10 +56,12 @@ void main() {
       return one > two ? one / two : two / one;
     }
 
-    for (final behind in [appBackground, appSurface]) {
+    for (final behind in [appBackground, appSurface, appField]) {
       for (final text in [
         appMuted,
         appBlue,
+        appLink,
+        appPurple,
         appGreen,
         appAmber,
         Colors.redAccent,
@@ -58,6 +70,9 @@ void main() {
       }
     }
     expect(contrast(appBackground, appBlue), greaterThanOrEqualTo(4.5));
+    for (final behind in appGradient.colors) {
+      expect(contrast(appOnGradient, behind), greaterThanOrEqualTo(4.5));
+    }
   });
 
   for (final scale in [1.0, 2.0]) {

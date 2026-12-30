@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../brand.dart';
-import '../resume_builder/resume_builder_screen.dart';
+import '../../ui.dart';
+
 import '../resumes/resume_list_notifier.dart';
 import 'billing_service.dart';
 
@@ -92,39 +93,66 @@ class _ProScreenState extends State<ProScreen> {
     final billing = context.watch<BillingService>();
     final manageUrl = billing.manageUrl;
     return Scaffold(
-      backgroundColor: appBackground,
-      appBar: AppBar(
-        backgroundColor: appBackground,
-        title: const Text('$appName Pro'),
-      ),
+      appBar: AppBar(title: const Text('$appName Pro')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.workspace_premium, size: 64, color: appBlue),
-              const SizedBox(height: 16),
-              Text(
-                billing.isPro ? 'You have Pro' : 'Apply to more jobs',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 26),
+                decoration: BoxDecoration(
+                  gradient: appGradient,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.workspace_premium,
+                      size: 60,
+                      color: appAmber,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      billing.isPro ? 'You have Pro' : 'Apply to more jobs',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (widget.reason != null && !billing.isPro) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        widget.reason!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: appOnGradient, height: 1.4),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (widget.reason != null && !billing.isPro) ...[
-                const SizedBox(height: 10),
-                Text(
-                  widget.reason!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: appMuted),
-                ),
-              ],
-              const SizedBox(height: 24),
-              _benefit('As many resumes as you like', 'Free: $freeResumeLimit'),
-              _benefit('$proAiUses AI uses a month', 'Free: $freeAiUses'),
               const SizedBox(height: 16),
+              AppCard(
+                child: Column(
+                  children: [
+                    _benefit(
+                      Icons.description_outlined,
+                      'As many resumes as you like',
+                      'Free: $freeResumeLimit',
+                    ),
+                    const SizedBox(height: 16),
+                    _benefit(
+                      Icons.auto_awesome,
+                      '$proAiUses AI uses a month',
+                      'Free: $freeAiUses',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
               if (billing.isPro) ...[
                 if (manageUrl != null)
                   AppButton(
@@ -155,7 +183,7 @@ class _ProScreenState extends State<ProScreen> {
       if (_busy)
         const Padding(
           padding: EdgeInsets.all(16),
-          child: Center(child: CircularProgressIndicator(color: appBlue)),
+          child: Center(child: CircularProgressIndicator()),
         ),
       if (options != null) ...[
         for (final option in options)
@@ -182,7 +210,7 @@ class _ProScreenState extends State<ProScreen> {
             'Renews automatically at this price until you cancel. You can '
             'cancel at any time in Google Play.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: appMuted, fontSize: 13),
+            style: TextStyle(color: appMuted, fontSize: 13, height: 1.4),
           ),
       ],
       const SizedBox(height: 8),
@@ -199,22 +227,20 @@ class _ProScreenState extends State<ProScreen> {
     ];
   }
 
-  Widget _benefit(String title, String free) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Row(
-      children: [
-        const Icon(Icons.check_circle, color: Color(0xFF28D49B)),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-              Text(free, style: const TextStyle(color: appMuted, fontSize: 13)),
-            ],
-          ),
+  Widget _benefit(IconData icon, String title, String free) => Row(
+    children: [
+      IconBadge(icon, color: appGreen),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 2),
+            Text(free, style: const TextStyle(color: appMuted, fontSize: 13)),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
