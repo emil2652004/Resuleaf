@@ -11,7 +11,7 @@ const googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
 
 /// Where email links return to the app. It must match the intent filter in
 /// AndroidManifest.xml and a redirect URL in the Supabase dashboard.
-const authRedirectUrl = 'com.resumeai.mobile://login-callback';
+const authRedirectUrl = 'com.resuleaf.app://login-callback';
 
 bool get isSupabaseConfigured =>
     supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;

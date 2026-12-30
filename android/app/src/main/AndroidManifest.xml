@@ -30,7 +30,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="com.resumeai.mobile" android:host="login-callback"/>
+                <data android:scheme="com.resuleaf.app" android:host="login-callback"/>
             </intent-filter>
             <!-- supabase_flutter reads those links, not Flutter's router. -->
             <meta-data

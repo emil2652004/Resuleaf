@@ -14,7 +14,7 @@
    Then run `tests/rls_test.sql` to check that accounts cannot reach each
    other's rows.
 4. Under Authentication > URL Configuration, add this redirect URL:
-   `com.resumeai.mobile://login-callback`
+   `com.resuleaf.app://login-callback`
 5. Under Authentication > Providers, keep Email turned on. Set the minimum
    password length to 8 to match the app.
 
@@ -30,7 +30,7 @@ The button stays hidden until `GOOGLE_WEB_CLIENT_ID` is set.
 2. Create an OAuth client of type **Web application**. Add the callback URL
    that Supabase shows on its Google provider page.
 3. Create an OAuth client of type **Android** with package name
-   `com.resumeai.mobile` and the SHA-1 of your debug keystore:
+   `com.resuleaf.app` and the SHA-1 of your debug keystore:
 
        keytool -list -v -alias androiddebugkey -storepass android -keystore "%USERPROFILE%\.android\debug.keystore"
 

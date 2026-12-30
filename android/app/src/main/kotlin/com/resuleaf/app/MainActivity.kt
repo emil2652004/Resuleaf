@@ -1,4 +1,4 @@
-package com.resumeai.mobile
+package com.resuleaf.app
 
 import io.flutter.embedding.android.FlutterActivity
 
