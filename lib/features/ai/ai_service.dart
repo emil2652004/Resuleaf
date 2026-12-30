@@ -4,9 +4,12 @@ import '../resume_builder/resume_model.dart';
 
 /// A failed AI request, with a message that can be shown to the user.
 class AiFailure implements Exception {
-  const AiFailure(this.message);
+  const AiFailure(this.message, {this.limitReached = false});
 
   final String message;
+
+  /// This month's AI uses are gone.
+  final bool limitReached;
 
   @override
   String toString() => message;
@@ -49,7 +52,8 @@ class AtsReport {
   final List<String> matchedKeywords, missingKeywords, warnings, fixes;
 }
 
-/// The AI features. Every method counts as one AI use and throws [AiFailure].
+/// The AI features. Every method but [refreshPlan] counts as one AI use. All
+/// throw [AiFailure].
 abstract class AiService {
   /// Null until the first answer since the app started.
   ValueListenable<AiUsage?> get usage;
@@ -70,6 +74,9 @@ abstract class AiService {
 
   /// Reads a PDF or DOCX file into a new resume, which is not saved yet.
   Future<ResumeData> parseResume(Uint8List file);
+
+  /// Has the backend check what the user paid for, and updates [usage].
+  Future<void> refreshPlan();
 
   void dispose();
 }

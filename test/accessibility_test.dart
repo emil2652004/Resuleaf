@@ -12,6 +12,7 @@ import 'package:mobile/main.dart';
 
 import 'fake_ai_service.dart';
 import 'fake_auth_service.dart';
+import 'fake_billing_service.dart';
 import 'memory_repository.dart';
 
 /// Set SCREENS_OUT to a folder to keep pictures of the screens.
@@ -105,6 +106,7 @@ void main() {
                   .copyWith(summary: 'My summary', skills: 'Git, SQL'),
             ]),
             createAi: FakeAiService.new,
+            createBilling: FakeBilling.new,
             onboarding: onboarding,
           ),
         ),
@@ -162,6 +164,10 @@ void main() {
         );
         await check(tester, 'tab-$tab');
       }
+      await tap(tester, find.text('Free plan'));
+      await check(tester, 'pro');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tap(tester, find.text('Settings'));
       await check(tester, 'settings');
       handle.dispose();

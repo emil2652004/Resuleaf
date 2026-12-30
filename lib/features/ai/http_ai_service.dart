@@ -103,6 +103,10 @@ class HttpAiService implements AiService {
     },
   );
 
+  @override
+  Future<void> refreshPlan() =>
+      _post<void>('billing/sync', const {}, (json) => json['plan'] as String);
+
   /// What the AI may see: no name, contact details or link.
   Map<String, dynamic> _content(ResumeData resume) {
     const sections = {
@@ -169,7 +173,10 @@ class HttpAiService implements AiService {
     if (response.statusCode != 200) {
       final error = json?['error'];
       final message = error is Map ? error['message'] : null;
-      throw AiFailure(message is String ? message : _unusable);
+      throw AiFailure(
+        message is String ? message : _unusable,
+        limitReached: error is Map && error['code'] == 'limit_reached',
+      );
     }
     try {
       final result = read(json!);

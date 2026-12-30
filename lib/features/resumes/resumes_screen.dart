@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../billing/pro_screen.dart';
 import '../resume_builder/resume_builder_screen.dart';
 import 'resume_actions.dart';
 import 'resume_list_notifier.dart';
@@ -159,6 +160,7 @@ class ResumesScreen extends StatelessWidget {
           );
         }
       case _Action.duplicate:
+        if (!await ensureRoomForResume(context)) return;
         await runStorageAction(messenger, () => notifier.duplicate(resume.id));
       case _Action.delete:
         if (await _confirmDelete(context, resume) && context.mounted) {

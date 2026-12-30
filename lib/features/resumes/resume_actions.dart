@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../billing/pro_screen.dart';
 import '../resume_builder/resume_builder_screen.dart';
 import '../resume_builder/resume_preview_screen.dart';
 import 'resume_list_notifier.dart';
@@ -36,6 +37,11 @@ Future<bool> openResumeBuilder(
 }) async {
   final notifier = context.read<ResumeListNotifier>();
   final messenger = ScaffoldMessenger.of(context);
+
+  // A tailored or imported draft is a new resume too.
+  final isNew = notifier.resumes.every((r) => r.id != existing?.id);
+  if (isNew && !await ensureRoomForResume(context)) return false;
+  if (!context.mounted) return false;
 
   final result = await Navigator.push<ResumeData>(
     context,

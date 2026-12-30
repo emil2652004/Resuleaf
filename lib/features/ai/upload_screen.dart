@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../billing/pro_screen.dart';
 import '../resume_builder/resume_builder_screen.dart';
 import '../resumes/resume_actions.dart';
 import 'ai_service.dart';
@@ -54,10 +55,13 @@ class _UploadScreenState extends State<UploadScreen> with AiRequestState {
   bool _picking = false;
 
   Future<void> _choose() async {
+    // Now, not after an AI use has been spent on a resume without room.
+    if (!await ensureRoomForResume(context) || !mounted) return;
     if (!await confirmAiNotice(context) || !mounted) return;
     setState(() {
       _picking = true;
       aiError = null;
+      aiLimitReached = false;
     });
     Uint8List? file;
     String? error;
@@ -143,7 +147,8 @@ class _UploadScreenState extends State<UploadScreen> with AiRequestState {
                     onPressed: idle ? _choose : null,
                   ),
               ],
-              if (aiError != null) AiErrorText(aiError!),
+              if (aiError != null)
+                AiErrorText(aiError!, limitReached: aiLimitReached),
               const AiUsageText(),
             ],
           ),

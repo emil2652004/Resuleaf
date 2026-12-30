@@ -3,6 +3,10 @@
 -- Lets the backend count AI calls. Checking and counting in one statement
 -- means that requests sent at the same moment cannot pass the limit together.
 
+-- When a paid plan ends. Null with plan 'pro' means that it does not end. The
+-- backend writes this, so a missed message cannot leave a plan on forever.
+alter table public.profiles add column if not exists pro_until timestamptz;
+
 create or replace function public.use_ai_call(
   p_user uuid, p_free_limit int, p_pro_limit int
 )
@@ -15,7 +19,8 @@ declare
   v_limit int;
   v_used int;
 begin
-  select case when p.plan = 'pro' then p_pro_limit else p_free_limit end
+  select case when p.plan = 'pro' and coalesce(p.pro_until > now(), true)
+      then p_pro_limit else p_free_limit end
     into v_limit from public.profiles p where p.id = p_user;
   v_limit := coalesce(v_limit, p_free_limit);
 

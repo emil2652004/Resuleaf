@@ -148,7 +148,8 @@ class _SuggestionSheetState extends State<_SuggestionSheet>
                     const AiProgress('Writing…')
                   else if (suggestion != null)
                     LabeledText('Suggestion', suggestion),
-                  if (aiError != null) AiErrorText(aiError!),
+                  if (aiError != null)
+                    AiErrorText(aiError!, limitReached: aiLimitReached),
                 ],
               ),
             ),

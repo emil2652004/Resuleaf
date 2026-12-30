@@ -43,6 +43,10 @@ The shapes of the requests are in `src/schemas.js`.
 | `/ai/ats-score` | `resume`, `jobDescription`, `contact` (`email`, `phone`) | `score`, `matchedKeywords`, `missingKeywords`, `warnings`, `fixes` |
 | `/parse/resume` | multipart, PDF or DOCX up to 5 MB in `file` | `resume`, in the shape of the app's `ResumeData` |
 
+| `/billing/sync` | | `plan` (`free` or `pro`), after asking RevenueCat |
+
+`/webhooks/revenuecat` is for RevenueCat only and checks the webhook secret.
+
 Every answer except `/health` also has `usage` (`used`, `limit`). Errors look
 like `{ "error": { "code", "message" } }`, and the message can be shown to the
 user. Codes to handle: `unauthorized`, `limit_reached` (monthly allowance used
@@ -57,6 +61,27 @@ up), `rate_limited`, and `ai_busy`, `ai_timeout` or `ai_failed` (not counted).
   resumes.
 - Email, phone and name are not sent to Gemini, except by `/parse/resume`, which
   has to read the whole document.
+
+## Payments
+
+Off until `REVENUECAT_API_KEY` and `REVENUECAT_WEBHOOK_SECRET` are set. The app
+is never believed about a plan: the server asks RevenueCat whether the
+entitlement `pro` is active and writes the answer to `profiles`. That happens
+when the app starts or buys something, and on every webhook. A plan also ends by
+itself on its end date.
+
+1. Run `supabase/usage.sql` again. It adds `profiles.pro_until`.
+2. In RevenueCat, create an entitlement with the identifier `pro`, attach the
+   products to it, and put them in the current offering.
+3. Create a secret API key, version **V1**, and fill in the settings in `.env`.
+4. Once the server has a public address, add a webhook to
+   `https://<server>/webhooks/revenuecat` with the webhook secret as its
+   authorization header value.
+5. Put the app's **public** key in `REVENUECAT_KEY` in `config/supabase.json`.
+   A Test Store key works without a Google Play account, but only in debug
+   builds. It also needs `REVENUECAT_ALLOW_SANDBOX=true` here.
+
+The limit of 2 resumes on the free plan is checked in the app only.
 
 ## Limits
 

@@ -106,6 +106,21 @@ void main() {
       }, 402),
     );
     expect(bullets(ai), failsWith('All 10 used.'));
+    expect(
+      bullets(ai),
+      throwsA(isA<AiFailure>().having((e) => e.limitReached, 'limit', true)),
+    );
+  });
+
+  test('checking the plan updates the usage', () async {
+    final ai = service(
+      (_) async => json({
+        'plan': 'pro',
+        'usage': {'used': 4, 'limit': 500},
+      }),
+    );
+    await ai.refreshPlan();
+    expect(ai.usage.value?.limit, 500);
   });
 
   test('answers that are not from the server get a general message', () async {

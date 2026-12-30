@@ -99,7 +99,8 @@ class _TailorScreenState extends State<TailorScreen> with AiRequestState {
                 initialJob: widget.jobDescription,
               ),
               if (aiBusy) const AiProgress('Tailoring your resume…'),
-              if (aiError != null) AiErrorText(aiError!),
+              if (aiError != null)
+                AiErrorText(aiError!, limitReached: aiLimitReached),
               if (result != null) ...[
                 const SizedBox(height: 24),
                 ..._suggestions(result.resume, result.suggestion),

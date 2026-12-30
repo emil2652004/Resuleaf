@@ -61,7 +61,8 @@ class _AtsScreenState extends State<AtsScreen> with AiRequestState {
                 onSubmit: _check,
               ),
               if (aiBusy) const AiProgress('Comparing with the job…'),
-              if (aiError != null) AiErrorText(aiError!),
+              if (aiError != null)
+                AiErrorText(aiError!, limitReached: aiLimitReached),
               if (result != null) ...[
                 const SizedBox(height: 24),
                 ..._report(result.report),

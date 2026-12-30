@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../billing/billing_service.dart';
+import '../billing/pro_screen.dart';
 import '../resume_builder/resume_builder_screen.dart';
 import 'ai_prefs.dart';
 import 'ai_service.dart';
@@ -51,6 +53,7 @@ Future<bool> confirmAiNotice(BuildContext context) async {
 mixin AiRequestState<W extends StatefulWidget> on State<W> {
   bool aiBusy = false;
   String? aiError;
+  bool aiLimitReached = false;
 
   /// Returns null if [request] failed or the screen has been closed.
   Future<T?> runAi<T extends Object>(
@@ -63,15 +66,18 @@ mixin AiRequestState<W extends StatefulWidget> on State<W> {
     });
     T? result;
     String? error;
+    var limitReached = false;
     try {
       result = await request(ai);
     } on AiFailure catch (e) {
       error = e.message;
+      limitReached = e.limitReached;
     }
     if (!mounted) return null;
     setState(() {
       aiBusy = false;
       aiError = error;
+      aiLimitReached = limitReached;
     });
     return result;
   }
@@ -100,13 +106,17 @@ class AiProgress extends StatelessWidget {
 }
 
 class AiErrorText extends StatelessWidget {
-  const AiErrorText(this.message, {super.key});
+  const AiErrorText(this.message, {super.key, this.limitReached = false});
 
   final String message;
+
+  /// Offers Pro, if it can be bought.
+  final bool limitReached;
 
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.error;
+    final billing = context.watch<BillingService>();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Semantics(
@@ -118,6 +128,11 @@ class AiErrorText extends StatelessWidget {
             Expanded(
               child: Text(message, style: TextStyle(color: color)),
             ),
+            if (limitReached && billing.available && !billing.isPro)
+              TextButton(
+                onPressed: () => openPro(context),
+                child: const Text('See Pro'),
+              ),
           ],
         ),
       ),

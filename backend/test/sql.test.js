@@ -54,3 +54,11 @@ test('users cannot call the counting functions', async () => {
 test('a deleted account is reported as such', async () => {
   await expect(take('00000000-0000-4000-8000-000000000009')).rejects.toMatchObject({ code: '23503' });
 });
+
+test('a paid plan ends on its end date', async () => {
+  const until = (time) => db.exec(`update public.profiles set pro_until = ${time} where id = '${PRO}'`);
+  await until("now() - interval '1 minute'");
+  expect(await take(PRO)).toMatchObject({ call_limit: 2 });
+  await until("now() + interval '1 day'");
+  expect(await take(PRO)).toMatchObject({ allowed: true, call_limit: 3 });
+});

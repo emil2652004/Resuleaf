@@ -6,6 +6,7 @@ import 'package:mobile/features/resume_builder/resume_model.dart';
 class FakeAiService implements AiService {
   /// Set to make the next requests fail with this message.
   String? failure;
+  bool limitReached = false;
   final List<String> calls = [];
 
   @override
@@ -14,7 +15,9 @@ class FakeAiService implements AiService {
   Future<T> _answer<T>(String call, T value) async {
     calls.add(call);
     await null; // Like the network, never answers at once.
-    if (failure != null) throw AiFailure(failure!);
+    if (failure != null) {
+      throw AiFailure(failure!, limitReached: limitReached);
+    }
     usage.value = AiUsage(used: calls.length, limit: 10);
     return value;
   }
@@ -65,6 +68,9 @@ class FakeAiService implements AiService {
       'skills': 'Dart',
     }),
   );
+
+  @override
+  Future<void> refreshPlan() async {}
 
   @override
   void dispose() {}

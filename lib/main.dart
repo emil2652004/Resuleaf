@@ -17,6 +17,8 @@ import 'features/auth/profile_screen.dart';
 import 'features/auth/setup_required_screen.dart';
 import 'features/auth/supabase_auth_service.dart';
 import 'features/auth/welcome_screen.dart';
+import 'features/billing/billing_service.dart';
+import 'features/billing/revenuecat_billing.dart';
 import 'features/onboarding/onboarding.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/resume_builder/templates_screen.dart';
@@ -65,6 +67,9 @@ class ResumeAIApp extends StatelessWidget {
   /// Tests pass their own; the app calls the backend.
   final AiService Function()? createAi;
 
+  /// Tests pass their own; the app uses RevenueCat if it has a key.
+  final BillingService Function()? createBilling;
+
   /// Null skips the introduction.
   final Onboarding? onboarding;
 
@@ -73,6 +78,7 @@ class ResumeAIApp extends StatelessWidget {
     required this.auth,
     this.repositoryFor,
     this.createAi,
+    this.createBilling,
     this.onboarding,
   });
 
@@ -119,6 +125,17 @@ class ResumeAIApp extends StatelessWidget {
                       accessToken: auth.accessToken,
                     ),
                 dispose: (_, ai) => ai.dispose(),
+              ),
+              ChangeNotifierProvider<BillingService>(
+                lazy: false,
+                create: (context) =>
+                    createBilling?.call() ??
+                    (isBillingConfigured
+                        ? RevenueCatBilling(
+                            userId: user.id,
+                            syncServer: context.read<AiService>().refreshPlan,
+                          )
+                        : NoBilling()),
               ),
             ],
             child: buildApp(user.id, const DashboardScreen()),

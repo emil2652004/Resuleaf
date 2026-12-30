@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile/features/ai/ai_prefs.dart';
 import 'package:mobile/features/ai/ai_service.dart';
 import 'package:mobile/features/ai/upload_screen.dart';
+import 'package:mobile/features/billing/billing_service.dart';
 import 'package:mobile/features/resumes/resume_list_notifier.dart';
 import 'package:mobile/main.dart';
 import 'package:provider/provider.dart';
@@ -217,6 +218,7 @@ void main() {
             ),
             ChangeNotifierProvider(create: (_) => AiPrefs('u')..acceptNotice()),
             Provider<AiService>.value(value: ai),
+            ChangeNotifierProvider<BillingService>(create: (_) => NoBilling()),
           ],
           child: MaterialApp(home: UploadScreen(pick: pick)),
         ),

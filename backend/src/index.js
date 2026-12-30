@@ -6,6 +6,7 @@ import { pino } from 'pino';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { supabaseTokenVerifier } from './middleware/auth.js';
+import { createBilling } from './services/billing.js';
 import { createGemini } from './services/gemini.js';
 import { createUsage } from './services/usage.js';
 
@@ -26,6 +27,10 @@ const server = createApp({
   verifyToken: supabaseTokenVerifier(supabase),
   usage: createUsage(supabase, config.monthlyCalls),
   generate: createGemini({ apiKey: config.geminiApiKey, models: config.geminiModels }),
+  billing: config.revenueCat && createBilling({
+    supabase, monthlyCalls: config.monthlyCalls, ...config.revenueCat,
+  }),
+  webhookSecret: config.revenueCat?.webhookSecret,
   logger,
   corsOrigins: config.corsOrigins,
   trustProxyHops: config.trustProxyHops,

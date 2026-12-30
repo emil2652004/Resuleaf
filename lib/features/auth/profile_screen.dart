@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../billing/billing_service.dart';
+import '../billing/pro_screen.dart';
 import '../resume_builder/resume_builder_screen.dart';
 import '../resumes/resume_list_notifier.dart';
 import '../settings/settings_screen.dart';
@@ -20,15 +22,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = context.read<AuthService>();
     final resumes = context.read<ResumeListNotifier>();
     final messenger = ScaffoldMessenger.of(context);
+    final isPro = context.read<BillingService>().isPro;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: appSurface,
         title: const Text('Delete account?'),
-        content: const Text(
+        content: Text(
           'This permanently deletes your account and its resumes, both online '
-          'and on this device. It cannot be undone.',
+          'and on this device. It cannot be undone.'
+          '${isPro ? '\n\nThis does not cancel your Pro subscription. Cancel it in Google Play first.' : ''}',
         ),
         actions: [
           TextButton(
@@ -68,6 +72,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthService>();
+    final billing = context.watch<BillingService>();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
@@ -88,6 +93,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ),
+        if (billing.available) ...[
+          const SizedBox(height: 8),
+          Card(
+            color: appSurface,
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              onTap: () => openPro(context),
+              leading: const Icon(Icons.workspace_premium, color: appBlue),
+              title: Text(billing.isPro ? 'Pro plan' : 'Free plan'),
+              subtitle: Text(
+                billing.isPro ? 'Manage your plan' : 'See what Pro adds',
+                style: const TextStyle(color: appMuted),
+              ),
+              trailing: const Icon(Icons.chevron_right, color: appMuted),
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         Card(
           color: appSurface,

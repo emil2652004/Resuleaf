@@ -11,8 +11,15 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
   FREE_MONTHLY_AI_CALLS: z.coerce.number().int().nonnegative().default(10),
   PRO_MONTHLY_AI_CALLS: z.coerce.number().int().nonnegative().default(500),
+  // Payments stay off until both are set.
+  REVENUECAT_API_KEY: z.string().startsWith('sk_').optional(),
+  REVENUECAT_WEBHOOK_SECRET: z.string().min(24).optional(),
+  // "true" lets test purchases count. Never on the server of real users.
+  REVENUECAT_ALLOW_SANDBOX: z.enum(['true', 'false']).default('false'),
   TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
   CORS_ORIGINS: z.string().default(''),
+}).refine((env) => !env.REVENUECAT_API_KEY === !env.REVENUECAT_WEBHOOK_SECRET, {
+  path: ['REVENUECAT_API_KEY and REVENUECAT_WEBHOOK_SECRET'],
 });
 
 export function loadConfig(env) {
@@ -33,6 +40,11 @@ export function loadConfig(env) {
     port: values.PORT,
     logLevel: values.LOG_LEVEL,
     monthlyCalls: { free: values.FREE_MONTHLY_AI_CALLS, pro: values.PRO_MONTHLY_AI_CALLS },
+    revenueCat: values.REVENUECAT_API_KEY ? {
+      apiKey: values.REVENUECAT_API_KEY,
+      webhookSecret: values.REVENUECAT_WEBHOOK_SECRET,
+      allowSandbox: values.REVENUECAT_ALLOW_SANDBOX === 'true',
+    } : null,
     trustProxyHops: values.TRUST_PROXY_HOPS,
     corsOrigins: values.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   };

@@ -1,0 +1,219 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../resume_builder/resume_builder_screen.dart';
+import '../resumes/resume_list_notifier.dart';
+import 'billing_service.dart';
+
+/// [reason] says why the user is seeing this, if they did not ask for it.
+Future<void> openPro(BuildContext context, {String? reason}) => Navigator.push(
+  context,
+  MaterialPageRoute<void>(builder: (_) => ProScreen(reason: reason)),
+);
+
+/// Whether the plan has room for one more resume. If not, this offers Pro and
+/// returns true only if the user got it.
+Future<bool> ensureRoomForResume(BuildContext context) async {
+  final billing = context.read<BillingService>();
+  final count = context.read<ResumeListNotifier>().resumes.length;
+  if (count < freeResumeLimit || !await billing.limitsApply()) return true;
+  if (!context.mounted) return false;
+  await openPro(
+    context,
+    reason:
+        'The free plan has room for $freeResumeLimit resumes. You can still '
+        'edit, share and delete the ones you have.',
+  );
+  return billing.isPro;
+}
+
+class ProScreen extends StatefulWidget {
+  const ProScreen({super.key, this.reason});
+
+  final String? reason;
+
+  @override
+  State<ProScreen> createState() => _ProScreenState();
+}
+
+class _ProScreenState extends State<ProScreen> {
+  List<PlanOption>? _options;
+  String? _message;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _run((billing) async {
+      final options = await billing.options();
+      if (mounted) setState(() => _options = options);
+      return null;
+    });
+  }
+
+  /// [action] returns what to tell the user, or null.
+  Future<void> _run(
+    Future<String?> Function(BillingService billing) action,
+  ) async {
+    final billing = context.read<BillingService>();
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    String? message;
+    try {
+      message = await action(billing);
+    } on BillingFailure catch (e) {
+      message = e.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _message = message;
+    });
+  }
+
+  Future<void> _manage(String url) async {
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _message = 'Open Google Play > Payments and subscriptions.',
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final billing = context.watch<BillingService>();
+    final manageUrl = billing.manageUrl;
+    return Scaffold(
+      backgroundColor: appBackground,
+      appBar: AppBar(
+        backgroundColor: appBackground,
+        title: const Text('ResumeAI Pro'),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Icon(Icons.workspace_premium, size: 64, color: appBlue),
+              const SizedBox(height: 16),
+              Text(
+                billing.isPro ? 'You have Pro' : 'Apply to more jobs',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (widget.reason != null && !billing.isPro) ...[
+                const SizedBox(height: 10),
+                Text(
+                  widget.reason!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: appMuted),
+                ),
+              ],
+              const SizedBox(height: 24),
+              _benefit('As many resumes as you like', 'Free: $freeResumeLimit'),
+              _benefit('$proAiUses AI uses a month', 'Free: $freeAiUses'),
+              const SizedBox(height: 16),
+              if (billing.isPro) ...[
+                if (manageUrl != null)
+                  AppButton(
+                    label: 'Manage subscription',
+                    icon: Icons.open_in_new,
+                    onPressed: () => _manage(manageUrl),
+                  ),
+              ] else
+                ..._offers(),
+              if (_message != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(_message!, textAlign: TextAlign.center),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _offers() {
+    final options = _options;
+    return [
+      if (_busy)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(child: CircularProgressIndicator(color: appBlue)),
+        ),
+      if (options != null) ...[
+        for (final option in options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: AppButton(
+              label: '${option.name}: ${option.price}',
+              onPressed: _busy
+                  ? null
+                  : () => _run((billing) async {
+                      await billing.buy(option);
+                      return null;
+                    }),
+            ),
+          ),
+        if (options.isEmpty)
+          const Text(
+            'Pro cannot be bought right now. Try again later.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: appMuted),
+          ),
+        if (options.any((option) => option.renews))
+          const Text(
+            'Renews automatically at this price until you cancel. You can '
+            'cancel at any time in Google Play.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: appMuted, fontSize: 13),
+          ),
+      ],
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: _busy
+            ? null
+            : () => _run(
+                (billing) async => await billing.restore()
+                    ? null
+                    : 'No earlier purchase was found for this account.',
+              ),
+        child: const Text('Restore purchases'),
+      ),
+    ];
+  }
+
+  Widget _benefit(String title, String free) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Row(
+      children: [
+        const Icon(Icons.check_circle, color: Color(0xFF28D49B)),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(free, style: const TextStyle(color: appMuted, fontSize: 13)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
