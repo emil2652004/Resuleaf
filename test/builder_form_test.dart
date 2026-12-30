@@ -114,11 +114,56 @@ void main() {
     expect(find.byTooltip('Remove Education 1'), findsNothing);
   });
 
-  testWidgets('leaving without saving returns nothing', (tester) async {
+  testWidgets('leaving asks before it discards what was typed', (tester) async {
     await open(tester);
     await fillRequired(tester);
+
+    // The back gesture asks just like the arrow, and keeps the text.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tap(tester, find.text('Keep editing'));
+    expect(find.text('asha@example.com'), findsOneWidget);
+    expect(results, isEmpty);
+
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tap(tester, find.text('Discard'));
     expect(results, [null]);
+  });
+
+  testWidgets('leaving does not ask when nothing would be lost', (
+    tester,
+  ) async {
+    final resume = ResumeData.fromJson({
+      'name': 'Asha ',
+      'experience': [
+        {'company': 'Acme'},
+      ],
+    });
+    for (final existing in [null, resume]) {
+      await open(tester, resume: existing);
+      await tap(tester, find.text('Add Project'));
+      await tester.enterText(field('Location'), 'Kochi');
+      await tester.enterText(field('Location'), ' ');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(results, [null]);
+    }
+  });
+
+  testWidgets('removing an entry counts as a change', (tester) async {
+    await open(
+      tester,
+      resume: ResumeData.fromJson({
+        'projects': [
+          {'title': 'Budget app'},
+        ],
+      }),
+    );
+    await tap(tester, find.byTooltip('Remove Project 1'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
   });
 }
