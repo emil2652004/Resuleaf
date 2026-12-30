@@ -103,6 +103,28 @@ void main() {
     expect(ai.calls, isEmpty);
   });
 
+  testWidgets('only the plans that renew are said to renew', (tester) async {
+    await start(tester, FakeBilling()..hasLifetime = true);
+    await tap(tester, find.text('Profile'));
+    await tap(tester, find.text('Free plan'));
+    expect(
+      find.textContaining('Monthly and Yearly: renews automatically'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Lifetime: One payment. It does not renew.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('without a lifetime plan the terms name no plan', (tester) async {
+    await start(tester, FakeBilling());
+    await tap(tester, find.text('Profile'));
+    await tap(tester, find.text('Free plan'));
+    expect(find.textContaining('Renews automatically'), findsOneWidget);
+    expect(find.textContaining('One payment'), findsNothing);
+  });
+
   testWidgets('cancelled, failed and missing purchases change nothing', (
     tester,
   ) async {

@@ -30,6 +30,24 @@ Future<bool> ensureRoomForResume(BuildContext context) async {
   return billing.isPro;
 }
 
+/// How the plans on offer are charged. Names them if they are not all alike.
+String paymentTerms(List<PlanOption> options) {
+  const cancel = 'You can cancel at any time in Google Play.';
+  const once = 'One payment. It does not renew.';
+  String names(bool renews) => [
+    for (final option in options)
+      if (option.renews == renews) option.name,
+  ].join(' and ');
+
+  final renewing = names(true), single = names(false);
+  if (renewing.isEmpty) return once;
+  if (single.isEmpty) {
+    return 'Renews automatically at this price until you cancel. $cancel';
+  }
+  return '$renewing: renews automatically at the price shown until you '
+      'cancel. $cancel\n\n$single: $once';
+}
+
 class ProScreen extends StatefulWidget {
   const ProScreen({super.key, this.reason});
 
@@ -205,12 +223,11 @@ class _ProScreenState extends State<ProScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(color: appMuted),
           ),
-        if (options.any((option) => option.renews))
-          const Text(
-            'Renews automatically at this price until you cancel. You can '
-            'cancel at any time in Google Play.',
+        if (options.isNotEmpty)
+          Text(
+            paymentTerms(options),
             textAlign: TextAlign.center,
-            style: TextStyle(color: appMuted, fontSize: 13, height: 1.4),
+            style: const TextStyle(color: appMuted, fontSize: 13, height: 1.4),
           ),
       ],
       const SizedBox(height: 8),

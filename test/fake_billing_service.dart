@@ -26,10 +26,19 @@ class FakeBilling extends BillingService {
     notifyListeners();
   }
 
+  bool hasLifetime = false;
+
   @override
-  Future<List<PlanOption>> options() async => const [
-    PlanOption(id: 'm', name: 'Monthly', price: r'$4.99'),
-    PlanOption(id: 'y', name: 'Yearly', price: r'$39.99'),
+  Future<List<PlanOption>> options() async => [
+    const PlanOption(id: 'm', name: 'Monthly', price: r'$4.99'),
+    const PlanOption(id: 'y', name: 'Yearly', price: r'$39.99'),
+    if (hasLifetime)
+      const PlanOption(
+        id: 'l',
+        name: 'Lifetime',
+        price: r'$99.99',
+        renews: false,
+      ),
   ];
 
   @override
