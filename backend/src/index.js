@@ -25,7 +25,7 @@ const supabase = createClient(config.supabaseUrl, config.supabaseSecretKey, {
 const server = createApp({
   verifyToken: supabaseTokenVerifier(supabase),
   usage: createUsage(supabase, config.monthlyCalls),
-  generate: createGemini({ apiKey: config.geminiApiKey, model: config.geminiModel }),
+  generate: createGemini({ apiKey: config.geminiApiKey, models: config.geminiModels }),
   logger,
   corsOrigins: config.corsOrigins,
   trustProxyHops: config.trustProxyHops,

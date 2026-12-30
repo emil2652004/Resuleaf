@@ -11,9 +11,11 @@ const TIMEOUT_MS = 45_000;
  *
  * [data] comes from users. It is sent as JSON, apart from the instructions,
  * so that text inside a resume is not taken as a command.
+ *
+ * If a model is overloaded, the next one in [models] is asked.
  */
-export function createGemini({ apiKey, model, client = new GoogleGenAI({ apiKey }) }) {
-  return async function generate({ instructions, data, schema }) {
+export function createGemini({ apiKey, models, client = new GoogleGenAI({ apiKey }) }) {
+  async function ask(model, { instructions, data, schema }) {
     let interaction;
     try {
       interaction = await client.interactions.create({
@@ -38,6 +40,17 @@ export function createGemini({ apiKey, model, client = new GoogleGenAI({ apiKey 
       return schema.parse(JSON.parse(interaction.output_text));
     } catch (cause) {
       throw withCause(new HttpError(502, 'ai_failed', 'The AI gave no usable answer. Try again.'), cause);
+    }
+  }
+
+  return async function generate(request) {
+    for (const [i, model] of models.entries()) {
+      try {
+        return await ask(model, request);
+      } catch (error) {
+        // Not after a timeout: the user has waited long enough.
+        if (error.code !== 'ai_busy' || i === models.length - 1) throw error;
+      }
     }
   };
 }

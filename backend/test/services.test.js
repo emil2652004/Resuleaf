@@ -74,7 +74,7 @@ test('hostile files are refused', async () => {
 
 test('Gemini requests are not stored, and answers are checked', async () => {
   const create = vi.fn();
-  const generate = createGemini({ model: 'm', client: { interactions: { create } } });
+  const generate = createGemini({ models: ['m', 'backup'], client: { interactions: { create } } });
   const ask = () => generate({ instructions: 'Do it.', data: { a: 1 }, schema: z.object({ x: z.string() }) });
 
   create.mockResolvedValueOnce({ status: 'completed', output_text: '{"x":"y"}' });
@@ -89,10 +89,16 @@ test('Gemini requests are not stored, and answers are checked', async () => {
     create.mockResolvedValueOnce(answer);
     await expect(ask()).rejects.toMatchObject({ status: 502 });
   }
-  create.mockRejectedValueOnce(Object.assign(new Error('quota'), { status: 429 }));
+  const busy = Object.assign(new Error('quota'), { status: 429 });
+  create.mockRejectedValueOnce(busy).mockResolvedValueOnce({ status: 'completed', output_text: '{"x":"y"}' });
+  expect(await ask()).toEqual({ x: 'y' });
+  expect(create.mock.lastCall[0].model).toBe('backup');
+  create.mockRejectedValueOnce(busy).mockRejectedValueOnce(busy);
   await expect(ask()).rejects.toMatchObject({ status: 503 });
+  const before = create.mock.calls.length;
   create.mockRejectedValueOnce(Object.assign(new Error('t'), { name: 'RequestTimeoutError' }));
   await expect(ask()).rejects.toMatchObject({ status: 504 });
+  expect(create.mock.calls.length).toBe(before + 1);
 });
 
 test('only tokens of signed-in users are accepted', async () => {
@@ -108,6 +114,9 @@ test('only tokens of signed-in users are accepted', async () => {
 });
 
 test('settings errors name the setting, not its value', () => {
+  expect(() => loadConfig({
+    SUPABASE_URL: 'https://x.supabase.co', GEMINI_API_KEY: 'k', SUPABASE_SECRET_KEY: 'sb_publishable_x',
+  })).toThrow('Missing or invalid settings: SUPABASE_SECRET_KEY.');
   expect(() => loadConfig({ SUPABASE_URL: 'hunter2', GEMINI_API_KEY: '' })).toThrow(
     'Missing or invalid settings: GEMINI_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY.',
   );
