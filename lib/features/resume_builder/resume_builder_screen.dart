@@ -109,34 +109,32 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       linkedin: linkedin.text.trim(),
       summary: summary.text.trim(),
       skills: skills.text.trim(),
-      education: education
-          .map(
-            (entry) => {
-              for (final key in entry.keys) key: entry[key]!.text.trim(),
-            },
-          )
-          .toList(),
+      // Education and experience keep blank entries; the PDF skips them.
+      education: education.map((e) => Education.fromJson(textOf(e))).toList(),
       experience: experience
-          .map(
-            (entry) => {
-              for (final key in entry.keys) key: entry[key]!.text.trim(),
-            },
-          )
+          .map((e) => Experience.fromJson(textOf(e)))
           .toList(),
-      projects: readEntries(projects),
-      certifications: readEntries(certifications),
-      languages: readEntries(languages),
+      projects: readEntries(projects, Project.fromJson),
+      certifications: readEntries(certifications, Certification.fromJson),
+      languages: readEntries(languages, LanguageSkill.fromJson),
     );
 
     Navigator.pop(context, result);
   }
 
-  List<Map<String, String>> readEntries(
+  Map<String, String> textOf(Map<String, TextEditingController> entry) {
+    return {for (final k in entry.keys) k: entry[k]!.text.trim()};
+  }
+
+  /// Typed entries for an optional section, without the completely blank ones.
+  List<T> readEntries<T>(
     List<Map<String, TextEditingController>> entries,
+    T Function(Map<String, dynamic>) fromJson,
   ) {
     return entries
-        .map((e) => {for (final k in e.keys) k: e[k]!.text.trim()})
+        .map(textOf)
         .where((e) => e.values.any((v) => v.isNotEmpty))
+        .map(fromJson)
         .toList();
   }
 

@@ -17,13 +17,22 @@ class ResumePreviewScreen extends StatefulWidget {
 }
 
 class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
-  int selectedTemplate = 0;
+  late int selectedTemplate;
 
   static const Color background = Color(0xFF080B16);
   static const Color blue = Color(0xFF657BFF);
   static const Color muted = Color(0xFF929BB5);
 
   final List<String> templates = ['Professional', 'Modern Blue', 'Minimal'];
+
+  @override
+  void initState() {
+    super.initState();
+    selectedTemplate = widget.resume.templateIndex.clamp(
+      0,
+      templates.length - 1,
+    );
+  }
 
   Future<Uint8List> generatePdf(PdfPageFormat format) async {
     final resume = widget.resume;
@@ -38,13 +47,9 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
     final isModern = selectedTemplate == 1;
     final isMinimal = selectedTemplate == 2;
 
-    final experience = resume.experience
-        .where((e) => e.values.any((v) => v.trim().isNotEmpty))
-        .toList();
+    final experience = resume.experience.where((e) => !e.isEmpty).toList();
 
-    final education = resume.education
-        .where((e) => e.values.any((v) => v.trim().isNotEmpty))
-        .toList();
+    final education = resume.education.where((e) => !e.isEmpty).toList();
 
     final skills = resume.skills
         .split(RegExp(r'[,;\n]'))
@@ -102,7 +107,7 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
-                        e['role'] ?? '',
+                        e.role,
                         style: pw.TextStyle(
                           fontSize: 11.5,
                           fontWeight: pw.FontWeight.bold,
@@ -110,14 +115,14 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
                       ),
                       pw.SizedBox(height: 3),
                       pw.Text(
-                        e['company'] ?? '',
+                        e.company,
                         style: pw.TextStyle(fontSize: 10, color: accent),
                       ),
-                      if ((e['description'] ?? '').trim().isNotEmpty)
+                      if (e.description.trim().isNotEmpty)
                         pw.Padding(
                           padding: const pw.EdgeInsets.only(top: 6),
                           child: pw.Text(
-                            e['description']!,
+                            e.description,
                             style: const pw.TextStyle(
                               fontSize: 10,
                               lineSpacing: 4,
@@ -144,7 +149,7 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
-                        e['degree'] ?? '',
+                        e.degree,
                         style: pw.TextStyle(
                           fontSize: 11,
                           fontWeight: pw.FontWeight.bold,
@@ -152,17 +157,17 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
                       ),
                       pw.SizedBox(height: 3),
                       pw.Text(
-                        e['institution'] ?? '',
+                        e.institution,
                         style: const pw.TextStyle(
                           fontSize: 10,
                           color: PdfColors.grey800,
                         ),
                       ),
-                      if ((e['year'] ?? '').trim().isNotEmpty)
+                      if (e.year.trim().isNotEmpty)
                         pw.Padding(
                           padding: const pw.EdgeInsets.only(top: 3),
                           child: pw.Text(
-                            e['year']!,
+                            e.year,
                             style: const pw.TextStyle(
                               fontSize: 9,
                               color: PdfColors.grey600,
@@ -204,16 +209,27 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
               ),
             ], isMinimal),
 
-          ...extraSection('PROJECTS', resume.projects, accent, isMinimal),
+          ...extraSection(
+            'PROJECTS',
+            [
+              for (final p in resume.projects) [p.title, p.link, p.description],
+            ],
+            accent,
+            isMinimal,
+          ),
           ...extraSection(
             'CERTIFICATIONS',
-            resume.certifications,
+            [
+              for (final c in resume.certifications) [c.name, c.issuer, c.year],
+            ],
             accent,
             isMinimal,
           ),
           ...extraSection(
             'LANGUAGES',
-            resume.languages,
+            [
+              for (final l in resume.languages) [l.name, l.level],
+            ],
             accent,
             isMinimal,
             oneLine: true,
@@ -330,7 +346,7 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
 
   List<pw.Widget> extraSection(
     String title,
-    List<Map<String, String>> entries,
+    List<List<String>> entries,
     PdfColor accent,
     bool isMinimal, {
     bool oneLine = false,
@@ -346,12 +362,11 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
             children: [
               if (oneLine)
                 pw.Text(
-                  e.values.where((v) => v.isNotEmpty).join(' - '),
+                  e.where((v) => v.isNotEmpty).join(' - '),
                   style: const pw.TextStyle(fontSize: 10),
                 )
               else
-                for (final (i, line)
-                    in e.values.where((v) => v.isNotEmpty).indexed)
+                for (final (i, line) in e.where((v) => v.isNotEmpty).indexed)
                   pw.Text(
                     line,
                     style: pw.TextStyle(
