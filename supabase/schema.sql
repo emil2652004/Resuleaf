@@ -117,3 +117,6 @@ create trigger create_profile after insert on auth.users
 -- Accounts made before this script ran.
 insert into public.profiles (id)
   select id from auth.users on conflict do nothing;
+
+-- Tells the API about the tables now, in case its list is out of date.
+notify pgrst, 'reload schema';
