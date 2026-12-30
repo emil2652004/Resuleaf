@@ -9,6 +9,36 @@ const Color appSurface = Color(0xFF11182B);
 const Color appBlue = Color(0xFF657BFF);
 const Color appMuted = Color(0xFF929BB5);
 
+/// The main button of a screen. Dark text, because white on this blue is hard
+/// to read.
+class AppButton extends StatelessWidget {
+  const AppButton({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      onPressed: onPressed,
+      icon: icon == null ? null : Icon(icon),
+      label: Text(label, textAlign: TextAlign.center),
+      style: FilledButton.styleFrom(
+        backgroundColor: appBlue,
+        foregroundColor: appBackground,
+        minimumSize: const Size(double.infinity, 54),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ),
+    );
+  }
+}
+
 class ResumeBuilderScreen extends StatefulWidget {
   /// The resume to edit, or null to create a new one.
   final ResumeData? resume;
@@ -19,11 +49,15 @@ class ResumeBuilderScreen extends StatefulWidget {
   /// Replaces the introduction at the top.
   final String? hint;
 
+  /// The design of a new resume.
+  final int templateIndex;
+
   const ResumeBuilderScreen({
     super.key,
     this.resume,
     this.reviewNotice,
     this.hint,
+    this.templateIndex = 0,
   });
 
   @override
@@ -146,7 +180,10 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
     // Editing keeps the id, title, creation date and template.
     final base =
         widget.resume ??
-        ResumeData.fromJson({'title': '${name.text.trim()}’s resume'});
+        ResumeData.fromJson({
+          'title': '${name.text.trim()}’s resume',
+          'templateIndex': widget.templateIndex,
+        });
 
     final result = base.copyWith(
       name: name.text.trim(),
@@ -407,17 +444,10 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
 
               const SizedBox(height: 28),
 
-              FilledButton.icon(
+              AppButton(
+                label: 'Save Resume',
+                icon: Icons.save_outlined,
                 onPressed: saveResume,
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Save Resume'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: appBlue,
-                  minimumSize: const Size(double.infinity, 55),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
               ),
 
               const SizedBox(height: 30),
@@ -433,9 +463,14 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       children: [
         Icon(icon, color: appBlue, size: 22),
         const SizedBox(width: 10),
-        Text(
-          title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
         ),
       ],
     );
@@ -508,6 +543,7 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
               ),
               if (onRemove != null)
                 IconButton(
+                  tooltip: 'Remove $title',
                   onPressed: onRemove,
                   icon: const Icon(
                     Icons.delete_outline,

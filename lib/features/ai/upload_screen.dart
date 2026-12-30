@@ -126,7 +126,7 @@ class _UploadScreenState extends State<UploadScreen> with AiRequestState {
                 const AiProgress('Reading your resume…')
               else ...[
                 if (draft != null) ...[
-                  AiButton(
+                  AppButton(
                     label: 'Review the imported resume',
                     icon: Icons.edit_outlined,
                     onPressed: idle ? () => _review(draft) : null,
@@ -137,7 +137,7 @@ class _UploadScreenState extends State<UploadScreen> with AiRequestState {
                     child: const Text('Choose another file'),
                   ),
                 ] else
-                  AiButton(
+                  AppButton(
                     label: 'Choose a file',
                     icon: Icons.folder_open,
                     onPressed: idle ? _choose : null,

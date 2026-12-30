@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../resume_builder/resume_builder_screen.dart';
 import '../resumes/resume_list_notifier.dart';
+import '../settings/settings_screen.dart';
 import 'auth_service.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -85,6 +86,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               'Signed in',
               style: TextStyle(color: appMuted),
             ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          color: appSurface,
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            onTap: () => openSettings(context),
+            leading: const Icon(Icons.settings_outlined, color: appBlue),
+            title: const Text('Settings'),
+            trailing: const Icon(Icons.chevron_right, color: appMuted),
           ),
         ),
         const SizedBox(height: 20),

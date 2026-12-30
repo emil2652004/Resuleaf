@@ -26,12 +26,13 @@ Future<void> runStorageAction(
 /// the result and shows its preview. Returns false if the user did not save.
 ///
 /// [reviewNotice] is for an [existing] that is only a draft, and [hint] tells
-/// what the form was opened for.
+/// what the form was opened for. A new resume uses [templateIndex].
 Future<bool> openResumeBuilder(
   BuildContext context, {
   ResumeData? existing,
   String? reviewNotice,
   String? hint,
+  int templateIndex = 0,
 }) async {
   final notifier = context.read<ResumeListNotifier>();
   final messenger = ScaffoldMessenger.of(context);
@@ -43,6 +44,7 @@ Future<bool> openResumeBuilder(
         resume: existing,
         reviewNotice: reviewNotice,
         hint: hint,
+        templateIndex: templateIndex,
       ),
     ),
   );

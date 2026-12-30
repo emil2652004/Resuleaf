@@ -192,7 +192,7 @@ class LabeledText extends StatelessWidget {
         children: [
           Text(label, style: const TextStyle(color: appMuted, fontSize: 12)),
           const SizedBox(height: 4),
-          SelectableText(
+          Text(
             text.trim().isEmpty ? '(empty)' : text,
             style: TextStyle(color: muted ? appMuted : null, height: 1.4),
           ),
@@ -224,34 +224,6 @@ class KeywordChips extends StatelessWidget {
             child: Text(word, style: TextStyle(color: color, fontSize: 13)),
           ),
       ],
-    );
-  }
-}
-
-/// The main button of an AI screen.
-class AiButton extends StatelessWidget {
-  const AiButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon),
-      label: Text(label),
-      style: FilledButton.styleFrom(
-        backgroundColor: appBlue,
-        minimumSize: const Size(double.infinity, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      ),
     );
   }
 }

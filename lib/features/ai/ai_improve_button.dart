@@ -155,7 +155,7 @@ class _SuggestionSheetState extends State<_SuggestionSheet>
           ),
           const SizedBox(height: 8),
           if (suggestion != null && !aiBusy)
-            AiButton(
+            AppButton(
               label: 'Accept',
               icon: Icons.check,
               onPressed: () => Navigator.pop(context, suggestion),

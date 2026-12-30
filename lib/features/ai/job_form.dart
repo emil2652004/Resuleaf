@@ -102,7 +102,7 @@ class _JobFormState extends State<JobForm> {
             decoration: decoration('Job description'),
           ),
           const SizedBox(height: 16),
-          AiButton(
+          AppButton(
             label: widget.submitLabel,
             icon: widget.submitIcon,
             onPressed: widget.enabled

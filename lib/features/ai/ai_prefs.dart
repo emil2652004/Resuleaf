@@ -19,6 +19,9 @@ class AiPrefs extends ChangeNotifier {
 
   int get atsCount => _atsCount;
 
+  /// False until loaded; see [noticeAccepted].
+  bool get noticeAcceptedNow => _noticeAccepted;
+
   static SharedPreferencesAsync? _tryStore() {
     try {
       return SharedPreferencesAsync();
@@ -42,10 +45,16 @@ class AiPrefs extends ChangeNotifier {
     return _noticeAccepted;
   }
 
-  Future<void> acceptNotice() async {
+  Future<void> acceptNotice() => _setNotice(true);
+
+  /// The notice is shown again before the next use of AI.
+  Future<void> withdrawNotice() => _setNotice(false);
+
+  Future<void> _setNotice(bool accepted) async {
     await _ready; // Or loading would overwrite it.
-    _noticeAccepted = true;
-    await _write((store) => store.setBool(_noticeKey, true));
+    _noticeAccepted = accepted;
+    if (!_disposed) notifyListeners();
+    await _write((store) => store.setBool(_noticeKey, accepted));
   }
 
   Future<void> countAtsAnalysis() async {

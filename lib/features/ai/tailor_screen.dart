@@ -155,7 +155,7 @@ class _TailorScreenState extends State<TailorScreen> with AiRequestState {
       (value) => _asCopy = value,
     ),
     const SizedBox(height: 10),
-    AiButton(
+    AppButton(
       label: 'Review and save',
       icon: Icons.edit_outlined,
       onPressed: aiBusy || !(_useSummary || _useSkills)

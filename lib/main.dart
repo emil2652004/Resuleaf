@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,6 +17,9 @@ import 'features/auth/profile_screen.dart';
 import 'features/auth/setup_required_screen.dart';
 import 'features/auth/supabase_auth_service.dart';
 import 'features/auth/welcome_screen.dart';
+import 'features/onboarding/onboarding.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/resume_builder/templates_screen.dart';
 import 'features/resumes/cloud_resume_repository.dart';
 import 'features/resumes/resume_actions.dart';
 import 'features/resumes/resume_list_notifier.dart';
@@ -22,6 +27,7 @@ import 'features/resumes/resume_repository.dart';
 import 'features/resumes/resume_tile.dart';
 import 'features/resumes/resumes_screen.dart';
 import 'features/resumes/synced_resume_repository.dart';
+import 'features/settings/settings_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +40,13 @@ Future<void> main() async {
     );
     auth = SupabaseAuthService(Supabase.instance.client);
   }
-  runApp(ResumeAIApp(auth: auth));
+  // The font's licence asks to be passed on with the font.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Noto Sans',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
+  runApp(ResumeAIApp(auth: auth, onboarding: await Onboarding.load()));
 }
 
 const Color background = Color(0xFF080B16);
@@ -53,11 +65,15 @@ class ResumeAIApp extends StatelessWidget {
   /// Tests pass their own; the app calls the backend.
   final AiService Function()? createAi;
 
+  /// Null skips the introduction.
+  final Onboarding? onboarding;
+
   const ResumeAIApp({
     super.key,
     required this.auth,
     this.repositoryFor,
     this.createAi,
+    this.onboarding,
   });
 
   @override
@@ -74,7 +90,7 @@ class ResumeAIApp extends StatelessWidget {
         builder: (context, _) {
           final user = auth.user;
           if (user == null) {
-            return buildApp('signed-out', const WelcomeScreen());
+            return buildApp('signed-out', buildSignedOut());
           }
           if (auth.needsNewPassword) {
             return buildApp('new-password', const NewPasswordScreen());
@@ -109,6 +125,17 @@ class ResumeAIApp extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  Widget buildSignedOut() {
+    final onboarding = this.onboarding;
+    if (onboarding == null) return const WelcomeScreen();
+    return ValueListenableBuilder(
+      valueListenable: onboarding,
+      builder: (_, pending, _) => pending
+          ? OnboardingScreen(onDone: onboarding.finish)
+          : const WelcomeScreen(),
     );
   }
 
@@ -157,16 +184,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void dispose() {
     lifecycle.dispose();
     super.dispose();
-  }
-
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: surface,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   @override
@@ -239,32 +256,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ResumeAI',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    'YOUR CAREER. UPGRADED BY AI.',
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 9,
-                      letterSpacing: 1.1,
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Shrinks rather than breaking in the middle of the name.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'ResumeAI',
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    Text(
+                      'YOUR CAREER. UPGRADED BY AI.',
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 11,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const Spacer(),
               IconButton(
-                onPressed: () => showMessage('Notifications coming soon'),
-                icon: const Icon(Icons.notifications_none),
-              ),
-              CircleAvatar(
-                radius: 19,
-                backgroundColor: primaryBlue.withValues(alpha: 0.2),
-                child: const Icon(Icons.person, color: primaryBlue),
+                tooltip: 'Settings',
+                onPressed: () => openSettings(context),
+                icon: const Icon(Icons.settings_outlined),
               ),
             ],
           ),
@@ -322,12 +343,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   children: [
                     Icon(Icons.auto_awesome, color: Colors.white),
                     SizedBox(width: 8),
-                    Text(
-                      'AI POWERED RESUME BUILDER',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.1,
+                    Expanded(
+                      child: Text(
+                        'AI POWERED RESUME BUILDER',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.1,
+                        ),
                       ),
                     ),
                   ],
@@ -451,7 +474,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   'Templates',
                   'Explore designs',
                   const Color(0xFFFFB45E),
-                  () => showMessage('Templates coming soon'),
+                  () => openTemplates(context),
                 ),
               ),
             ],
@@ -493,10 +516,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Center(
             child: Text(
               'Made for your next big opportunity ✨',
-              style: TextStyle(
-                color: muted.withValues(alpha: 0.7),
-                fontSize: 11,
-              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: muted, fontSize: 12),
             ),
           ),
         ],
@@ -632,7 +653,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
             const SizedBox(height: 5),
-            Text(subtitle, style: const TextStyle(color: muted, fontSize: 10)),
+            Text(subtitle, style: const TextStyle(color: muted, fontSize: 12)),
           ],
         ),
       ),
