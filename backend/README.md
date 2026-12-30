@@ -1,0 +1,50 @@
+# ResumeAI backend
+
+The API that the app calls for AI features and for reading uploaded resumes.
+It holds the Gemini key, checks who is calling and counts AI use.
+
+## Setup
+
+Needs Node.js 22.12 or newer.
+
+1. In the Supabase SQL editor, run `supabase/schema.sql`, then
+   `supabase/usage.sql`.
+2. Copy `.env.example` to `.env` and fill in the two keys. Git ignores `.env`.
+3. Run `npm install`, then `npm run dev`.
+4. Open http://localhost:8080/health. It should show `{"status":"ok"}`.
+
+`npm test` needs no keys and no network.
+
+## Endpoints
+
+All but `/health` are `POST` and need `Authorization: Bearer <Supabase token>`.
+The shapes of the requests are in `src/schemas.js`.
+
+| Path | Send | Get |
+|---|---|---|
+| `/health` (GET) | | `status` |
+| `/ai/improve-summary` | `summary`, `skills`, `experience` (at least one) | `suggestion` |
+| `/ai/improve-bullets` | `description`, optional `role`, `company` | `suggestion`, one bullet per line |
+| `/ai/tailor` | `resume`, `jobDescription` | `summary`, `skills`, `missingSkills` |
+| `/ai/ats-score` | `resume`, `jobDescription`, `contact` (`email`, `phone`) | `score`, `matchedKeywords`, `missingKeywords`, `warnings`, `fixes` |
+| `/parse/resume` | multipart, PDF or DOCX up to 5 MB in `file` | `resume`, in the shape of the app's `ResumeData` |
+
+Every answer except `/health` also has `usage` (`used`, `limit`). Errors look
+like `{ "error": { "code", "message" } }`, and the message can be shown to the
+user. Codes to handle: `unauthorized`, `limit_reached` (monthly allowance used
+up), `rate_limited`, and `ai_busy`, `ai_timeout` or `ai_failed` (not counted).
+
+## Privacy
+
+- Resume text and tokens are never logged. Uploads stay in memory.
+- Gemini is called with `store: false`, so Google does not keep the requests as
+  history. **On Gemini's free tier, Google may still use the content to improve
+  its products.** Turn on billing for the Gemini project before real users send
+  resumes.
+- Email, phone and name are not sent to Gemini, except by `/parse/resume`, which
+  has to read the whole document.
+
+## Limits
+
+Rate limits are counted in memory: with several copies of the server, each has
+its own count. The monthly allowance is in the database and always exact.

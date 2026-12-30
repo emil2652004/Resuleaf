@@ -6,7 +6,8 @@
 2. Copy `config/supabase.example.json` to `config/supabase.json` and fill in the
    project URL and the publishable (or anon) key. Never use the service-role or
    secret key. The file is ignored by git.
-3. In the SQL editor, run `schema.sql`, then `delete_account.sql`. Without
+3. In the SQL editor, run `schema.sql`, `usage.sql` (for the backend), then
+   `delete_account.sql`. Without
    the first, resumes stay on the device; without the second, "Delete account"
    fails. Then run `tests/rls_test.sql` to check that accounts cannot reach
    each other's rows.

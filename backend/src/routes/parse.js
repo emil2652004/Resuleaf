@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import multer from 'multer';
+
+import { HttpError } from '../errors.js';
+import { extractText, parseResume } from '../services/resumeParser.js';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0, parts: 1 },
+});
+
+export function parseRoutes({ generate, runCounted }) {
+  return Router().post('/resume', upload.single('file'), async (req, res) => {
+    if (!req.file) throw new HttpError(400, 'invalid_request', 'Send one PDF or DOCX file.');
+    // First, so that an unreadable file does not cost the user a call.
+    const text = await extractText(req.file.buffer);
+    res.json(await runCounted(req.user.id, async () => ({
+      resume: await parseResume(generate, text),
+    })));
+  });
+}
