@@ -93,19 +93,96 @@ class LocalResumeRepository implements ResumeRepository {
   }
 
   @override
-  Future<void> save(ResumeData resume) => _queued(() async {
-    final file = await _file(resume.id);
-    // Write beside the file, then swap, so a crash cannot leave half a resume.
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(jsonEncode(resume.toJson()), flush: true);
-    await temporary.rename(file.path);
-  });
+  Future<void> save(ResumeData resume) => _queued(() => _write(resume));
 
+  /// Writes [resume] unless this device has a version at least as new, or
+  /// deleted it since. Returns whether it was written.
+  Future<bool> saveIfNewer(ResumeData resume) async {
+    var written = false;
+    await _queued(() async {
+      final deletedAt = (await _readDeletions())[resume.id];
+      if (deletedAt != null && !resume.updatedAt.isAfter(deletedAt)) return;
+      final file = await _file(resume.id);
+      final here = await file.exists() ? await _read(file) : null;
+      if (here != null && !resume.updatedAt.isAfter(here.updatedAt)) return;
+      await _write(resume);
+      written = true;
+    });
+    return written;
+  }
+
+  /// Also remembers the deletion, so that a sync can pass it on.
   @override
   Future<void> delete(String id) => _queued(() async {
+    await _writeDeletions({
+      ...await _readDeletions(),
+      id: DateTime.now().toUtc(),
+    });
     final file = await _file(id);
     if (await file.exists()) await file.delete();
   });
+
+  /// Applies a deletion made elsewhere at [deletedAt], unless the resume was
+  /// changed here after that. Returns whether it was removed.
+  Future<bool> removeIfNotNewer(String id, DateTime deletedAt) async {
+    var removed = false;
+    await _queued(() async {
+      final file = await _file(id);
+      if (!await file.exists()) return;
+      final here = await _read(file);
+      if (here == null || here.updatedAt.isAfter(deletedAt)) return;
+      await file.delete();
+      removed = true;
+    });
+    return removed;
+  }
+
+  /// Deletions not yet passed on: id to time of deletion.
+  Future<Map<String, DateTime>> pendingDeletions() async {
+    await _lastWrite;
+    return _readDeletions();
+  }
+
+  Future<void> forgetDeletion(String id) => _queued(() async {
+    await _writeDeletions((await _readDeletions())..remove(id));
+  });
+
+  Future<void> _write(ResumeData resume) async =>
+      _replace(await _file(resume.id), jsonEncode(resume.toJson()));
+
+  /// Writes beside the file, then swaps, so a crash cannot leave half a file.
+  Future<void> _replace(File file, String content) async {
+    final temporary = File('${file.path}.tmp');
+    await temporary.writeAsString(content, flush: true);
+    await temporary.rename(file.path);
+  }
+
+  /// Not named `.json`, which would make it look like a resume.
+  Future<File> _deletionsFile() async =>
+      File('${(await _folder()).path}/deletions');
+
+  Future<Map<String, DateTime>> _readDeletions() async {
+    final file = await _deletionsFile();
+    if (!await file.exists()) return {};
+    try {
+      final json = jsonDecode(await file.readAsString());
+      return {
+        for (final entry in (json as Map<String, dynamic>).entries)
+          entry.key: DateTime.parse(entry.value as String),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _writeDeletions(Map<String, DateTime> deletions) async =>
+      _replace(
+        await _deletionsFile(),
+        jsonEncode({
+          for (final entry in deletions.entries)
+            entry.key: entry.value.toIso8601String(),
+        }),
+      );
 
   @override
   Future<void> deleteAll() => _queued(() async {

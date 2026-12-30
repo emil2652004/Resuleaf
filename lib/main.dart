@@ -9,11 +9,13 @@ import 'features/auth/profile_screen.dart';
 import 'features/auth/setup_required_screen.dart';
 import 'features/auth/supabase_auth_service.dart';
 import 'features/auth/welcome_screen.dart';
+import 'features/resumes/cloud_resume_repository.dart';
 import 'features/resumes/resume_actions.dart';
 import 'features/resumes/resume_list_notifier.dart';
 import 'features/resumes/resume_repository.dart';
 import 'features/resumes/resume_tile.dart';
 import 'features/resumes/resumes_screen.dart';
+import 'features/resumes/synced_resume_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,7 +41,7 @@ class ResumeAIApp extends StatelessWidget {
   /// Null when the app was built without the Supabase settings.
   final AuthService? auth;
 
-  /// Tests pass their own; the app stores resumes on the device.
+  /// Tests pass their own; the app stores resumes on the device and syncs them.
   final ResumeRepository Function(String userId)? repositoryFor;
 
   const ResumeAIApp({super.key, required this.auth, this.repositoryFor});
@@ -67,7 +69,13 @@ class ResumeAIApp extends StatelessWidget {
             key: ValueKey(user.id),
             create: (_) => ResumeListNotifier(
               repositoryFor?.call(user.id) ??
-                  LocalResumeRepository(userId: user.id),
+                  SyncedResumeRepository(
+                    local: LocalResumeRepository(userId: user.id),
+                    cloud: SupabaseResumeRepository(
+                      Supabase.instance.client,
+                      userId: user.id,
+                    ),
+                  ),
             )..load(),
             child: buildApp(user.id, const DashboardScreen()),
           );
@@ -104,6 +112,24 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   int selectedIndex = 0;
+
+  /// Coming back to the app picks up changes from other devices, and retries
+  /// anything that could not be sent.
+  late final AppLifecycleListener lifecycle = AppLifecycleListener(
+    onResume: () => context.read<ResumeListNotifier>().sync(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle;
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(

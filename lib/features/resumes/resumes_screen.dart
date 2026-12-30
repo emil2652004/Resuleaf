@@ -37,8 +37,21 @@ class ResumesScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (notifier.syncFailed)
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.cloud_off_outlined, color: appMuted),
+            title: const Text(
+              'Not synced. Your resumes are saved on this device.',
+              style: TextStyle(color: appMuted),
+            ),
+            trailing: TextButton(
+              onPressed: notifier.isSyncing ? null : notifier.sync,
+              child: const Text('Retry'),
+            ),
+          ),
         Expanded(
-          child: notifier.isLoading
+          child: notifier.isLoading || (resumes.isEmpty && notifier.isSyncing)
               ? const Center(child: CircularProgressIndicator(color: appBlue))
               : notifier.loadFailed
               ? _message(
@@ -54,11 +67,15 @@ class ResumesScreen extends StatelessWidget {
                   'Create your first resume',
                   () => openResumeBuilder(context),
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                  itemCount: resumes.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (_, index) => _row(context, resumes[index]),
+              : RefreshIndicator(
+                  onRefresh: notifier.sync,
+                  child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                    itemCount: resumes.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (_, index) => _row(context, resumes[index]),
+                  ),
                 ),
         ),
       ],

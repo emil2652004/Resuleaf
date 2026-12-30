@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../resume_builder/resume_model.dart';
 import 'resume_repository.dart';
+import 'synced_resume_repository.dart';
 
 /// The app's list of resumes, kept in step with the [ResumeRepository].
 ///
@@ -16,10 +19,61 @@ class ResumeListNotifier extends ChangeNotifier {
   bool _isLoading = true;
   bool _loadFailed = false;
 
+  int _syncing = 0;
+  bool _syncFailed = false;
+  bool _disposed = false;
+
   /// Most recently updated first.
   List<ResumeData> get resumes => List.unmodifiable(_resumes);
   bool get isLoading => _isLoading;
   bool get loadFailed => _loadFailed;
+  bool get isSyncing => _syncing > 0;
+
+  /// True if the last sync left something behind.
+  bool get syncFailed => _syncFailed;
+
+  /// Brings the list up to date with the cloud, if there is one. Never throws.
+  Future<void> sync() async {
+    final repository = _repository;
+    if (repository is! SyncingRepository || _disposed) return;
+
+    _syncing++;
+    notifyListeners();
+    SyncResult result;
+    try {
+      result = await repository.sync();
+    } catch (_) {
+      result = const SyncResult(failed: true);
+    }
+    _syncing--;
+    _syncFailed = result.failed;
+
+    // Applied one by one: the list may have changed while the sync ran.
+    for (final resume in result.updated) {
+      final here = _find(resume.id);
+      if (here != null && !resume.updatedAt.isAfter(here.updatedAt)) continue;
+      _resumes = [resume, ..._resumes.where((r) => r.id != resume.id)];
+    }
+    _resumes = [
+      for (final resume in _resumes)
+        if (result.removed[resume.id]?.isBefore(resume.updatedAt) ?? true)
+          resume,
+    ];
+    _sort();
+    notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    // A sync can finish after sign-out has thrown this list away.
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   Future<void> load() async {
     _isLoading = true;
@@ -36,6 +90,7 @@ class ResumeListNotifier extends ChangeNotifier {
     }
     _isLoading = false;
     notifyListeners();
+    unawaited(sync());
   }
 
   /// Adds or replaces [resume] and marks it as updated now.
@@ -48,6 +103,7 @@ class ResumeListNotifier extends ChangeNotifier {
     _sort();
     notifyListeners();
     await _repository.save(stamped);
+    unawaited(sync());
   }
 
   Future<void> rename(String id, String title) async {
@@ -89,6 +145,7 @@ class ResumeListNotifier extends ChangeNotifier {
       notifyListeners();
       rethrow;
     }
+    unawaited(sync());
   }
 
   Future<void> deleteAll() async {

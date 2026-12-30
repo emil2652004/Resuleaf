@@ -1,4 +1,4 @@
-# Setting up sign-in
+# Setting up sign-in and sync
 
 ## Supabase
 
@@ -6,8 +6,10 @@
 2. Copy `config/supabase.example.json` to `config/supabase.json` and fill in the
    project URL and the publishable (or anon) key. Never use the service-role or
    secret key. The file is ignored by git.
-3. In the SQL editor, run `delete_account.sql`. Without it, "Delete account"
-   fails.
+3. In the SQL editor, run `schema.sql`, then `delete_account.sql`. Without
+   the first, resumes stay on the device; without the second, "Delete account"
+   fails. Then run `tests/rls_test.sql` to check that accounts cannot reach
+   each other's rows.
 4. Under Authentication > URL Configuration, add this redirect URL:
    `com.resumeai.mobile://login-callback`
 5. Under Authentication > Providers, keep Email turned on. Set the minimum

@@ -26,8 +26,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: appSurface,
         title: const Text('Delete account?'),
         content: const Text(
-          'This permanently deletes your account and the resumes saved for it '
-          'on this device. It cannot be undone.',
+          'This permanently deletes your account and its resumes, both online '
+          'and on this device. It cannot be undone.',
         ),
         actions: [
           TextButton(
