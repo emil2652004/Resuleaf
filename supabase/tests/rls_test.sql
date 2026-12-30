@@ -1,6 +1,9 @@
 -- Checks that user A can never read or change user B's rows. Run after
 -- schema.sql, in the SQL editor. It fails with an error if a check fails, and
 -- rolls everything back either way.
+-- Keeps schema.sql if both were pasted into one query: without this, the
+-- rollback at the end would undo it too. Otherwise it only gives a warning.
+commit;
 begin;
 
 insert into auth.users (id) values
