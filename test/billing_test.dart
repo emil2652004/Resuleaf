@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile/features/billing/billing_service.dart';
+import 'package:mobile/features/resume_builder/resume_model.dart';
+import 'package:mobile/features/resume_builder/template_picker.dart';
 import 'package:mobile/main.dart';
 
 import 'fake_ai_service.dart';
@@ -16,10 +18,14 @@ void main() {
     WidgetTester tester,
     BillingService billing, {
     int resumes = 2,
+    ResumeData? only,
   }) async {
     ai = FakeAiService();
     repository = MemoryRepository([
-      for (var i = 1; i <= resumes; i++) resumeNamed('Resume $i'),
+      if (only != null)
+        only
+      else
+        for (var i = 1; i <= resumes; i++) resumeNamed('Resume $i'),
     ]);
     await tester.pumpWidget(
       ResumeAIApp(
@@ -160,6 +166,102 @@ void main() {
     await tap(tester, find.text('Agree and continue'));
     await tap(tester, find.text('See Pro'));
     expect(find.text('Apply to more jobs'), findsOneWidget);
+  });
+
+  group('Pro templates', () {
+    final locked = find.textContaining('is a Pro template');
+    final note = find.textContaining('needs Pro. Your resume is shown in');
+    const executive = 3;
+
+    /// For screens with a PDF preview, which never settles in a test.
+    Future<void> wait(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> press(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await wait(tester);
+      await tester.tap(finder);
+      await wait(tester);
+    }
+
+    /// Opens the preview of the only resume, which uses [template].
+    Future<void> openPreview(
+      WidgetTester tester,
+      BillingService billing,
+      int template,
+    ) async {
+      await start(
+        tester,
+        billing,
+        only: resumeNamed('Mine').copyWith(templateIndex: template),
+      );
+      await press(tester, find.text('Mine'));
+    }
+
+    int shown(WidgetTester tester) =>
+        tester.widget<TemplatePicker>(find.byType(TemplatePicker)).selected;
+    int stored() => repository.stored.values.single.templateIndex;
+
+    testWidgets('can be looked at but not used on the free plan', (
+      tester,
+    ) async {
+      await start(tester, FakeBilling(), resumes: 0);
+      await press(tester, find.text('Templates'));
+      await press(tester, find.text('Executive'));
+      expect(shown(tester), executive);
+      await press(tester, find.text('Unlock Executive with Pro'));
+      expect(locked, findsOneWidget);
+      await tester.pageBack();
+      await wait(tester);
+      expect(form, findsNothing);
+
+      await press(tester, find.text('Modern Blue'));
+      await press(tester, find.text('Use Modern Blue'));
+      expect(form, findsOneWidget);
+    });
+
+    testWidgets('a resume only switches to one after buying', (tester) async {
+      await openPreview(tester, FakeBilling(), 0);
+      await press(tester, find.text('Executive'));
+      expect(locked, findsOneWidget);
+      await tester.pageBack();
+      await wait(tester);
+      expect((shown(tester), stored()), (0, 0));
+
+      await press(tester, find.text('Executive'));
+      await press(tester, find.textContaining('Monthly'));
+      await tester.pageBack();
+      await wait(tester);
+      expect((shown(tester), stored()), (executive, executive));
+      expect(find.byIcon(Icons.lock), findsNothing);
+    });
+
+    testWidgets('without Pro a resume is shown in a free one', (tester) async {
+      final billing = FakeBilling();
+      await openPreview(tester, billing, executive);
+      expect(note, findsOneWidget);
+      // The choice is kept for when there is a plan again.
+      expect((shown(tester), stored()), (0, executive));
+
+      billing.setPro(true);
+      await wait(tester);
+      expect(note, findsNothing);
+      expect(shown(tester), executive);
+    });
+
+    testWidgets('are open to Pro and in builds without payments', (
+      tester,
+    ) async {
+      for (final billing in [FakeBilling(isPro: true), NoBilling()]) {
+        await openPreview(tester, billing, 0);
+        await press(tester, find.text('Emerald'));
+        expect(stored(), resumeTemplates.indexOf('Emerald'));
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
   });
 
   testWidgets('deleting the account warns about the subscription', (

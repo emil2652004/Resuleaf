@@ -81,7 +81,8 @@ itself on its end date.
    A Test Store key works without a Google Play account, but only in debug
    builds. It also needs `REVENUECAT_ALLOW_SANDBOX=true` here.
 
-The limit of 2 resumes on the free plan is checked in the app only.
+The limit of 2 resumes on the free plan, and which templates need Pro, are
+checked in the app only.
 
 ## Limits
 

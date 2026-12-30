@@ -51,7 +51,81 @@ final String longText = List.generate(
   (i) => 'Sentence ${i + 1} describes another piece of the work in detail.',
 ).join(' ');
 
+/// Everything filled in, the way real resumes look.
+final ResumeData full = ResumeData(
+  name: 'Priya Raman',
+  email: 'priya.raman@example.com',
+  phone: '+91 00000 00000',
+  location: 'Bengaluru, India',
+  linkedin: 'https://www.linkedin.com/in/priya-raman-example/',
+  summary:
+      'Backend developer with six years of experience in payment systems. '
+      'Enjoys simple designs, careful tests and helping newer colleagues.',
+  skills:
+      'Java, Kotlin, Spring Boot, PostgreSQL, Kafka, Docker, Kubernetes, '
+      'AWS, REST APIs, System design',
+  experience: const [
+    Experience(
+      role: 'Senior Software Engineer',
+      company: 'Example Payments',
+      description:
+          '• Led the move from one large service to eleven small ones, with no '
+          'downtime for merchants during the eight months it took.\n'
+          '• Cut the median response time from 420 ms to 95 ms.\n'
+          '- Mentored four engineers; two were promoted.',
+    ),
+    Experience(
+      role: 'Software Engineer',
+      company: 'Sample Commerce',
+      description:
+          'Worked on the order system in a team of six.\n\n'
+          '* Built the returns flow used by 200 shops.\n'
+          '* Wrote the on-call guide.',
+    ),
+  ],
+  education: const [
+    Education(
+      institution: 'Example Institute of Technology',
+      degree: 'B.Tech in Computer Science',
+      year: '2015 – 2019',
+    ),
+  ],
+  projects: const [
+    Project(
+      title: 'Ledger, an open-source bookkeeping library',
+      link: 'github.com/example/ledger',
+      description: 'Double-entry bookkeeping in 900 lines, with 1,200 stars.',
+    ),
+  ],
+  certifications: const [
+    Certification(
+      name: 'Solutions Architect – Associate',
+      issuer: 'Cloud Vendor',
+      year: '2023',
+    ),
+  ],
+  languages: const [
+    LanguageSkill(name: 'English', level: 'Fluent'),
+    LanguageSkill(name: 'Tamil', level: 'Native'),
+  ],
+);
+
 final Map<String, ResumeData> cases = {
+  'full': full,
+  'awkward': full.copyWith(
+    name: 'Maximiliana Featherstonehaugh-Venkatanarasimharajuvaripeta',
+    email: 'maximiliana.featherstonehaugh.venkata@mail.example-company.com',
+    location: 'Thiruvananthapuram, Kerala, India (open to relocation)',
+    linkedin: 'not a web address é',
+    education: [
+      Education(
+        degree: 'Integrated Master of Science in Applied Mathematics ' * 3,
+        institution: 'Example University',
+        year: '2014 – 2019, with a gap year in between',
+      ),
+    ],
+    skills: 'Planning and running workshops for large groups of people, SQL',
+  ),
   'typical': resume(),
   'empty': ResumeData.fromJson({'name': 'Only Name'}),
   'long': resume(summary: longText, description: longText),
@@ -86,7 +160,8 @@ void main() {
         }
 
         expect(bytes, isNotEmpty);
-        if (entry.key == 'typical' || entry.key == 'empty') {
+        if (const ['typical', 'full'].contains(entry.key) ||
+            entry.key == 'empty') {
           expect(pages, 1);
         }
         if (entry.key == 'long' || entry.key == 'manyjobs') {

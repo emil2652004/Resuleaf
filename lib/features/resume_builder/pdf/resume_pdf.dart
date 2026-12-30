@@ -5,9 +5,12 @@ import 'package:pdf/widgets.dart' as pw;
 import '../resume_model.dart';
 
 part 'resume_pdf_content.dart';
+part 'template_emerald.dart';
+part 'template_executive.dart';
 part 'template_minimal.dart';
-part 'template_modern.dart';
 part 'template_professional.dart';
+part 'template_timeline.dart';
+part 'templates_sidebar.dart';
 
 /// Fonts bundled with the app, so PDFs work offline.
 ///
@@ -38,10 +41,15 @@ pw.Document composeResumePdf(
 ) {
   final content = _Content(resume);
   final theme = pw.ThemeData.withFont(base: fonts.regular, bold: fonts.bold);
-  final document = pw.Document(title: resume.title);
+  final document = pw.Document(title: resume.title, author: resume.name.trim());
   document.addPage(switch (templateIndex) {
     1 => _modern(content, theme),
     2 => _minimal(content, theme),
+    3 => _executive(content, theme),
+    4 => _slate(content, theme),
+    5 => _timeline(content, theme),
+    6 => _coral(content, theme),
+    7 => _emerald(content, theme),
     _ => _professional(content, theme),
   });
   return document;

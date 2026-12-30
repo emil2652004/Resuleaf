@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 
 import '../../ui.dart';
+import '../billing/pro_screen.dart';
 import '../resumes/resume_actions.dart';
 import 'pdf/resume_pdf.dart';
 import 'resume_model.dart';
@@ -23,7 +24,9 @@ final _sample = ResumeData(
   summary:
       'Product designer who turns complex tasks into simple screens, from '
       'first sketch to release.',
-  skills: 'User research, Wireframes, Prototyping, Design systems, Writing',
+  skills:
+      'User research, Wireframes, Prototyping, Design systems, Writing, '
+      'Accessibility',
   education: const [
     Education(
       institution: 'Example University',
@@ -36,13 +39,30 @@ final _sample = ResumeData(
       company: 'Example Studio',
       role: 'Product Designer',
       description:
-          'Redesigned the checkout with the support team\n'
-          'Built a shared library of components',
+          '• Redesigned the checkout together with the support team\n'
+          '• Built a shared library of components for three products\n'
+          '• Ran monthly tests with customers',
     ),
     Experience(
       company: 'Sample Agency',
       role: 'Junior Designer',
-      description: 'Designed websites for small businesses',
+      description:
+          '• Designed websites for small businesses\n'
+          '• Took over the style guide',
+    ),
+  ],
+  projects: const [
+    Project(
+      title: 'Type Garden',
+      link: 'example.com/type-garden',
+      description: 'A free guide to choosing fonts, read in 40 countries.',
+    ),
+  ],
+  certifications: const [
+    Certification(
+      name: 'Accessible Design',
+      issuer: 'Example Institute',
+      year: '2023',
     ),
   ],
   languages: const [
@@ -59,25 +79,30 @@ class TemplatesScreen extends StatefulWidget {
   State<TemplatesScreen> createState() => _TemplatesScreenState();
 }
 
-class _TemplatesScreenState extends State<TemplatesScreen> {
+class _TemplatesScreenState extends State<TemplatesScreen> with PlanLimits {
   int _selected = 0;
 
   Future<void> _use() async {
-    final saved = await openResumeBuilder(context, templateIndex: _selected);
+    final template = _selected;
+    if (!await ensureTemplate(context, template) || !mounted) return;
+    final saved = await openResumeBuilder(context, templateIndex: template);
     if (saved && mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    final name = resumeTemplates[_selected];
+    final locked = limited == true && isProTemplate(_selected);
     return Scaffold(
       appBar: AppBar(title: const Text('Templates')),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 10),
               child: TemplatePicker(
                 selected: _selected,
+                showLocks: limited == true,
                 onSelected: (index) => setState(() => _selected = index),
               ),
             ),
@@ -104,8 +129,8 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: AppButton(
-                label: 'Use ${resumeTemplates[_selected]}',
-                icon: Icons.add,
+                label: locked ? 'Unlock $name with Pro' : 'Use $name',
+                icon: locked ? Icons.lock_outline : Icons.add,
                 onPressed: _use,
               ),
             ),

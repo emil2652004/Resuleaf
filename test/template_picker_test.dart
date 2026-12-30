@@ -27,4 +27,40 @@ void main() {
     await tester.tap(find.text('Minimal'));
     expect(chosen, 2);
   });
+
+  testWidgets('scrolls to the selected template and marks the Pro ones', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final last = resumeTemplates.length - 1;
+
+    Future<void> show({required bool showLocks}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TemplatePicker(
+              selected: last,
+              onSelected: (_) {},
+              showLocks: showLocks,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(showLocks: true);
+    expect(
+      tester.getRect(find.text(resumeTemplates.last)).right,
+      lessThan(320),
+    );
+    expect(
+      find.byIcon(Icons.lock),
+      findsNWidgets(resumeTemplates.length - freeTemplateCount),
+    );
+    await show(showLocks: false);
+    expect(find.byIcon(Icons.lock), findsNothing);
+  });
 }

@@ -2,7 +2,7 @@ part of 'resume_pdf.dart';
 
 /// Classic single column: centred header and ruled section headings.
 pw.Page _professional(_Content c, pw.ThemeData theme) {
-  const accent = PdfColors.indigo800;
+  const accent = PdfColor.fromInt(0xFF27346B);
 
   List<pw.Widget> section(
     String title,
@@ -10,21 +10,21 @@ pw.Page _professional(_Content c, pw.ThemeData theme) {
     double space = _textSpace,
   ]) => [
     pw.NewPage(freeSpace: space),
-    pw.SizedBox(height: 14),
+    pw.SizedBox(height: 15),
     pw.Container(
       width: double.infinity,
-      padding: const pw.EdgeInsets.only(bottom: 4),
-      margin: const pw.EdgeInsets.only(bottom: 9),
+      padding: const pw.EdgeInsets.only(bottom: 3),
+      margin: const pw.EdgeInsets.only(bottom: 8),
       decoration: const pw.BoxDecoration(
         border: pw.Border(bottom: pw.BorderSide(color: accent, width: 0.8)),
       ),
       child: pw.Text(
-        title,
+        title.toUpperCase(),
         style: pw.TextStyle(
-          fontSize: 11,
+          fontSize: 10.5,
           fontWeight: pw.FontWeight.bold,
           color: accent,
-          letterSpacing: 1,
+          letterSpacing: 1.2,
         ),
       ),
     ),
@@ -33,72 +33,38 @@ pw.Page _professional(_Content c, pw.ThemeData theme) {
 
   return pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.fromLTRB(48, 44, 48, 36),
+    margin: const pw.EdgeInsets.fromLTRB(50, 44, 50, 26),
     theme: theme,
     maxPages: _maxPages,
-    footer: _footer,
+    footer: _footer(c),
     build: (context) => [
       pw.Container(
         width: double.infinity,
         child: pw.Column(
           children: [
-            pw.Text(
+            _name(
               c.name,
-              textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(
+              pw.TextStyle(
                 fontSize: 26,
                 fontWeight: pw.FontWeight.bold,
                 color: accent,
+                letterSpacing: 0.4,
               ),
+              align: pw.TextAlign.center,
             ),
             if (c.contacts.isNotEmpty) ...[
-              pw.SizedBox(height: 6),
-              pw.Text(
-                c.contacts.join('   |   '),
-                textAlign: pw.TextAlign.center,
-                style: const pw.TextStyle(
-                  fontSize: 9,
-                  color: PdfColors.grey700,
-                ),
-              ),
+              pw.SizedBox(height: 4),
+              _contactLine(c.contacts, centered: true),
             ],
-            pw.SizedBox(height: 10),
-            pw.Divider(color: accent, thickness: 2, height: 2),
           ],
         ),
       ),
-      if (c.summary.isNotEmpty)
-        ...section('PROFESSIONAL SUMMARY', _paragraphs(c.summary)),
-      if (c.experience.isNotEmpty)
-        ...section(
-          'WORK EXPERIENCE',
-          _entries(c.experience, accent),
-          c.experience.first.sectionSpace,
-        ),
-      if (c.education.isNotEmpty)
-        ...section(
-          'EDUCATION',
-          _entries(c.education, accent),
-          c.education.first.sectionSpace,
-        ),
-      if (c.skills.isNotEmpty)
-        ...section('SKILLS', [_chips(c.skills, PdfColors.grey200)]),
-      if (c.projects.isNotEmpty)
-        ...section(
-          'PROJECTS',
-          _entries(c.projects, accent),
-          c.projects.first.sectionSpace,
-        ),
-      if (c.certifications.isNotEmpty)
-        ...section(
-          'CERTIFICATIONS',
-          _entries(c.certifications, accent),
-          c.certifications.first.sectionSpace,
-        ),
-      if (c.languages.isNotEmpty)
-        ...section('LANGUAGES', [
-          pw.Text(c.languages.join('   •   '), style: _bodyStyle),
-        ]),
+      ..._sections(
+        c,
+        section: section,
+        entries: (list) => _entries(list, accent),
+        accent: accent,
+      ),
     ],
   );
 }

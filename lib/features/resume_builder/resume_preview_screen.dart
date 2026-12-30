@@ -6,6 +6,7 @@ import 'package:printing/printing.dart';
 
 import '../../brand.dart';
 import '../../ui.dart';
+import '../billing/pro_screen.dart';
 import 'pdf/resume_pdf.dart';
 import 'resume_model.dart';
 import 'template_picker.dart';
@@ -24,7 +25,8 @@ class ResumePreviewScreen extends StatefulWidget {
   State<ResumePreviewScreen> createState() => _ResumePreviewScreenState();
 }
 
-class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
+class _ResumePreviewScreenState extends State<ResumePreviewScreen>
+    with PlanLimits {
   late int selectedTemplate;
 
   @override
@@ -36,9 +38,22 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
     );
   }
 
+  bool get _isLocked => limited == true && isProTemplate(selectedTemplate);
+
+  /// The template on screen. A resume can have a Pro template without a Pro
+  /// plan, for example after a subscription ends. It keeps that choice, but is
+  /// printed in the first free template until there is a plan again.
+  int get _shown => _isLocked ? 0 : selectedTemplate;
+
+  Future<void> _choose(int index) async {
+    if (!await ensureTemplate(context, index) || !mounted) return;
+    setState(() => selectedTemplate = index);
+    widget.onTemplateChanged?.call(index);
+  }
+
   Future<Uint8List> generatePdf(PdfPageFormat format) async {
     final fonts = await ResumeFonts.load();
-    return composeResumePdf(widget.resume, selectedTemplate, fonts).save();
+    return composeResumePdf(widget.resume, _shown, fonts).save();
   }
 
   @override
@@ -51,60 +66,79 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionHeading('Choose your template'),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: SectionHeading('Choose your template'),
+                ),
                 const SizedBox(height: 10),
                 TemplatePicker(
-                  selected: selectedTemplate,
-                  onSelected: (index) {
-                    setState(() => selectedTemplate = index);
-                    widget.onTemplateChanged?.call(index);
-                  },
+                  selected: _shown,
+                  showLocks: limited == true,
+                  onSelected: _choose,
                 ),
+                if (_isLocked)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: InfoNote(
+                      '${resumeTemplates[selectedTemplate]} needs Pro. Your '
+                      'resume is shown in ${resumeTemplates[_shown]} instead.',
+                      icon: Icons.lock_outline,
+                      color: appAmber,
+                    ),
+                  ),
               ],
             ),
           ),
           Expanded(
-            child: PdfPreview(
-              key: ValueKey(selectedTemplate),
-              build: generatePdf,
-              // The preview's own buttons have no names for screen readers.
-              allowPrinting: false,
-              allowSharing: false,
-              actions: [
-                PdfPrintAction(
-                  jobName: fileName,
-                  icon: const Icon(Icons.print, semanticLabel: 'Print'),
-                ),
-                PdfShareAction(
-                  filename: fileName,
-                  icon: const Icon(Icons.share, semanticLabel: 'Share PDF'),
-                ),
-              ],
-              actionBarTheme: const PdfActionBarTheme(
-                backgroundColor: appSurface,
-                iconColor: Colors.white,
-                elevation: 0,
-              ),
-              scrollViewDecoration: const BoxDecoration(color: appField),
-              canChangePageFormat: false,
-              canChangeOrientation: false,
-              canDebug: false,
-              initialPageFormat: PdfPageFormat.a4,
-              pdfPreviewPageDecoration: const BoxDecoration(
-                color: Colors.white,
-              ),
-              loadingWidget: const Center(child: CircularProgressIndicator()),
-              onError: (context, error) => Center(
-                child: Text(
-                  'Unable to generate PDF: $error',
-                  style: const TextStyle(color: Colors.redAccent),
-                ),
-              ),
-            ),
+            // Waits for the plan, so that a locked template is never shown.
+            child: limited == null && isProTemplate(selectedTemplate)
+                ? const Center(child: CircularProgressIndicator())
+                : PdfPreview(
+                    key: ValueKey(_shown),
+                    build: generatePdf,
+                    // The preview's own buttons have no names for screen readers.
+                    allowPrinting: false,
+                    allowSharing: false,
+                    actions: [
+                      PdfPrintAction(
+                        jobName: fileName,
+                        icon: const Icon(Icons.print, semanticLabel: 'Print'),
+                      ),
+                      PdfShareAction(
+                        filename: fileName,
+                        icon: const Icon(
+                          Icons.share,
+                          semanticLabel: 'Share PDF',
+                        ),
+                      ),
+                    ],
+                    actionBarTheme: const PdfActionBarTheme(
+                      backgroundColor: appSurface,
+                      iconColor: Colors.white,
+                      elevation: 0,
+                    ),
+                    scrollViewDecoration: const BoxDecoration(color: appField),
+                    canChangePageFormat: false,
+                    canChangeOrientation: false,
+                    canDebug: false,
+                    initialPageFormat: PdfPageFormat.a4,
+                    pdfPreviewPageDecoration: const BoxDecoration(
+                      color: Colors.white,
+                    ),
+                    loadingWidget: const Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                    onError: (context, error) => Center(
+                      child: Text(
+                        'Unable to generate PDF: $error',
+                        style: const TextStyle(color: Colors.redAccent),
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),

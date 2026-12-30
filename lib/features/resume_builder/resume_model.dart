@@ -1,7 +1,23 @@
 import 'package:uuid/uuid.dart';
 
 /// Template names, indexed by [ResumeData.templateIndex].
-const List<String> resumeTemplates = ['Professional', 'Modern Blue', 'Minimal'];
+///
+/// Resumes store the index, so new templates go at the end.
+const List<String> resumeTemplates = [
+  'Professional',
+  'Modern Blue',
+  'Minimal',
+  'Executive',
+  'Slate',
+  'Timeline',
+  'Coral',
+  'Emerald',
+];
+
+/// The first templates are free. The ones after them need Pro.
+const int freeTemplateCount = 3;
+
+bool isProTemplate(int index) => index >= freeTemplateCount;
 
 class Education {
   final String institution, degree, year;

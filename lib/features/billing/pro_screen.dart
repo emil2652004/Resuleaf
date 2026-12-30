@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../brand.dart';
 import '../../ui.dart';
 
+import '../resume_builder/resume_model.dart';
 import '../resumes/resume_list_notifier.dart';
 import 'billing_service.dart';
 
@@ -46,6 +47,39 @@ String paymentTerms(List<PlanOption> options) {
   }
   return '$renewing: renews automatically at the price shown until you '
       'cancel. $cancel\n\n$single: $once';
+}
+
+/// Whether the plan includes the template at [index]. If not, this offers Pro
+/// and returns true only if the user got it.
+Future<bool> ensureTemplate(BuildContext context, int index) async {
+  final billing = context.read<BillingService>();
+  if (!isProTemplate(index) || !await billing.limitsApply()) return true;
+  if (!context.mounted) return false;
+  await openPro(
+    context,
+    reason:
+        '${resumeTemplates[index]} is a Pro template. The free plan has '
+        '$freeTemplateCount templates.',
+  );
+  return billing.isPro;
+}
+
+/// Tells a screen whether the limits of the free plan apply, and rebuilds it
+/// when that changes.
+mixin PlanLimits<T extends StatefulWidget> on State<T> {
+  /// Null until it is known.
+  bool? limited;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _check(context.watch<BillingService>());
+  }
+
+  Future<void> _check(BillingService billing) async {
+    final value = await billing.limitsApply();
+    if (mounted && value != limited) setState(() => limited = value);
+  }
 }
 
 class ProScreen extends StatefulWidget {
@@ -160,6 +194,12 @@ class _ProScreenState extends State<ProScreen> {
                       Icons.description_outlined,
                       'As many resumes as you like',
                       'Free: $freeResumeLimit',
+                    ),
+                    const SizedBox(height: 16),
+                    _benefit(
+                      Icons.dashboard_customize_outlined,
+                      'All ${resumeTemplates.length} templates',
+                      'Free: $freeTemplateCount',
                     ),
                     const SizedBox(height: 16),
                     _benefit(
