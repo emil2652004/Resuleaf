@@ -16,7 +16,7 @@ import { createWriter } from './services/writer.js';
 /** Everything that reaches the outside world is passed in, so tests can fake it. */
 export function createApp({
   verifyToken, usage, generate, logger, billing = null, webhookSecret = null,
-  corsOrigins = [], trustProxyHops = 0, perMinute = { ip: 60, user: 10 },
+  fileReads = {}, corsOrigins = [], trustProxyHops = 0, perMinute = { ip: 60, user: 10 },
 }) {
   const app = express();
   app.set('trust proxy', trustProxyHops);
@@ -34,7 +34,7 @@ export function createApp({
   const runCounted = counted({ usage, logger });
   app.use('/ai', express.json({ limit: '200kb' }), aiRoutes({ writer: createWriter(generate), runCounted }));
   app.use('/billing', billingRoutes({ billing }));
-  app.use('/parse', parseRoutes({ generate, runCounted }));
+  app.use('/parse', parseRoutes({ generate, runCounted, fileReads }));
 
   app.use(notFound);
   app.use(errorHandler(logger));

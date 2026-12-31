@@ -39,10 +39,10 @@ export function unzippedSize(buffer) {
  * hang or crash a parser must only take down its own request. A thread is not
  * enough: pdf-parse loads native code, which can crash the whole process.
  */
-export async function extractText(buffer, { timeoutMs = TIMEOUT_MS } = {}) {
+export async function extractText(buffer, { timeoutMs = TIMEOUT_MS, maxRunning = MAX_RUNNING } = {}) {
   const type = detectType(buffer);
   if (type === 'docx' && unzippedSize(buffer) > MAX_UNZIPPED) throw unreadable();
-  if (running >= MAX_RUNNING) {
+  if (running >= maxRunning) {
     throw new HttpError(503, 'busy', 'Too many files are being read. Try again in a minute.');
   }
 

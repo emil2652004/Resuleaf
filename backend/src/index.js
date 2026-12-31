@@ -32,6 +32,7 @@ const server = createApp({
   }),
   webhookSecret: config.revenueCat?.webhookSecret,
   logger,
+  fileReads: config.fileReads,
   corsOrigins: config.corsOrigins,
   trustProxyHops: config.trustProxyHops,
 }).listen(config.port, (error) => {

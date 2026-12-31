@@ -29,6 +29,20 @@ The app reads the server's address from `API_URL` in `config/supabase.json`.
 
 Rebuild the app after changing it; a hot reload is not enough.
 
+## Hosting on Render
+
+[`render.yaml`](../render.yaml) describes the server. It uses the free plan,
+which sleeps after 15 minutes without requests and takes about a minute to wake.
+
+1. Push the code to GitHub.
+2. In the Render dashboard, choose **New > Blueprint** and pick the repository.
+3. Fill in the keys it asks for, with the values from `.env`. Leave both
+   `REVENUECAT_` keys empty to keep payments off.
+4. When it is live, `https://<server>/health` shows `{"status":"ok"}`.
+5. Put the address in `API_URL` in `config/supabase.json` and rebuild the app.
+
+Test purchases do not count there unless `REVENUECAT_ALLOW_SANDBOX` is `true`.
+
 ## Endpoints
 
 All but `/health` are `POST` and need `Authorization: Bearer <Supabase token>`.

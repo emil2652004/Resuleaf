@@ -17,6 +17,8 @@ const schema = z.object({
   // "true" lets test purchases count. Never on the server of real users.
   REVENUECAT_ALLOW_SANDBOX: z.enum(['true', 'false']).default('false'),
   TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
+  MAX_FILE_READS: z.coerce.number().int().positive().default(4),
+  FILE_READ_SECONDS: z.coerce.number().int().positive().max(60).default(15),
   CORS_ORIGINS: z.string().default(''),
 }).refine((env) => !env.REVENUECAT_API_KEY === !env.REVENUECAT_WEBHOOK_SECRET, {
   path: ['REVENUECAT_API_KEY and REVENUECAT_WEBHOOK_SECRET'],
@@ -46,6 +48,7 @@ export function loadConfig(env) {
       allowSandbox: values.REVENUECAT_ALLOW_SANDBOX === 'true',
     } : null,
     trustProxyHops: values.TRUST_PROXY_HOPS,
+    fileReads: { maxRunning: values.MAX_FILE_READS, timeoutMs: values.FILE_READ_SECONDS * 1000 },
     corsOrigins: values.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   };
 }

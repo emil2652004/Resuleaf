@@ -61,6 +61,14 @@ test('only a few files are read at once, and the places are freed', async () => 
   await vi.waitFor(() => extractText(file), { timeout: 10_000 });
 }, 30_000);
 
+test('a small server can read fewer files at once', async () => {
+  const file = pdf('Some text that is long enough to read');
+  await vi.waitFor(() => extractText(file, { maxRunning: 1 }), { timeout: 10_000 });
+  const results = await Promise.allSettled([1, 2, 3].map(() => extractText(file, { maxRunning: 1 })));
+  expect(results.filter((r) => r.status === 'fulfilled').length).toBeLessThanOrEqual(1);
+  expect(results.filter((r) => r.reason?.status === 503).length).toBeGreaterThanOrEqual(2);
+}, 30_000);
+
 test('hostile files are refused', async () => {
   const bomb = await docx('a'.repeat(60 * 1024 * 1024));
   expect(bomb.length).toBeLessThan(5 * 1024 * 1024);
