@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 import '../../brand.dart';
 import '../../ui.dart';
 import '../billing/pro_screen.dart';
+import '../splash/splash_screen.dart';
 import 'pdf/resume_pdf.dart';
 import 'resume_model.dart';
 import 'template_picker.dart';
@@ -104,16 +105,35 @@ class _ResumePreviewScreenState extends State<ResumePreviewScreen>
                     allowPrinting: false,
                     allowSharing: false,
                     actions: [
-                      PdfPrintAction(
-                        jobName: fileName,
+                      PdfPreviewAction(
                         icon: const Icon(Icons.print, semanticLabel: 'Print'),
+                        onPressed: (_, build, format) =>
+                            SplashScreen.withoutReplay(
+                              () => Printing.layoutPdf(
+                                onLayout: build,
+                                name: fileName,
+                                format: format,
+                              ),
+                            ),
                       ),
-                      PdfShareAction(
-                        filename: fileName,
+                      PdfPreviewAction(
                         icon: const Icon(
                           Icons.share,
                           semanticLabel: 'Share PDF',
                         ),
+                        onPressed: (context, build, format) {
+                          // Where an iPad points its share sheet.
+                          final box = context.findRenderObject()! as RenderBox;
+                          final bounds =
+                              box.localToGlobal(Offset.zero) & box.size;
+                          SplashScreen.withoutReplay(
+                            () async => Printing.sharePdf(
+                              bytes: await build(format),
+                              bounds: bounds,
+                              filename: fileName,
+                            ),
+                          );
+                        },
                       ),
                     ],
                     actionBarTheme: const PdfActionBarTheme(

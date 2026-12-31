@@ -3,13 +3,38 @@ import 'package:material_ui/material_ui.dart';
 import '../../brand.dart';
 import '../../ui.dart';
 
-/// Plays the logo's animation over [child] once, when the app starts. The app
-/// is already loading underneath. A tap skips the animation, and people who
-/// turned animations off on their device do not get it.
+/// Plays the logo's animation over [child] when the app starts, and again each
+/// time the user leaves the app and comes back: Android often keeps a closed
+/// app in memory, so opening it is not always a new start. The app is already
+/// loading, or still as it was, underneath. A tap skips the animation, and
+/// people who turned animations off on their device do not get it.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.child});
 
   final Widget child;
+
+  static int _visits = 0;
+  static DateTime? _lastVisit;
+
+  /// Runs [open], which shows a screen of another app, such as the file picker.
+  /// Coming back from there is not opening the app, so nothing is played.
+  static Future<T> withoutReplay<T>(Future<T> Function() open) async {
+    _visits++;
+    try {
+      return await open();
+    } finally {
+      _visits--;
+      _lastVisit = DateTime.now();
+    }
+  }
+
+  /// Some calls finish just before the other app covers this one.
+  static bool get _isVisiting {
+    final last = _lastVisit;
+    return _visits > 0 ||
+        last != null &&
+            DateTime.now().difference(last) < const Duration(seconds: 3);
+  }
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -30,18 +55,39 @@ class _SplashScreenState extends State<SplashScreen>
       )..addStatusListener((status) {
         if (status.isCompleted) setState(() => done = true);
       });
+  late final AppLifecycleListener lifecycle;
   bool started = false;
   bool done = false;
+
+  bool get animationsOff => View.of(context)
+      .platformDispatcher
+      .accessibilityFeatures
+      .disableAnimations;
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(onHide: rewind, onShow: replay);
+  }
+
+  /// Already when the user leaves, so that the app does not flash up before the
+  /// animation when they come back.
+  void rewind() {
+    if (SplashScreen._isVisiting || animationsOff) return;
+    controller.value = 0;
+    setState(() => done = false);
+  }
+
+  void replay() {
+    if (!done) controller.forward();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (started) return;
     started = true;
-    if (View.of(context)
-        .platformDispatcher
-        .accessibilityFeatures
-        .disableAnimations) {
+    if (animationsOff) {
       done = true;
     } else {
       controller.forward();
@@ -50,6 +96,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    lifecycle.dispose();
     controller.dispose();
     super.dispose();
   }

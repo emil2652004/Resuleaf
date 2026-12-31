@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../splash/splash_screen.dart';
 import 'billing_service.dart';
 
 /// The app's public key, from config/supabase.json. Empty turns payments off.
@@ -102,7 +103,9 @@ class RevenueCatBilling extends BillingService {
   Future<bool> buy(PlanOption option) => _guard(() async {
     final package = _packages.firstWhere((p) => p.identifier == option.id);
     try {
-      final result = await Purchases.purchase(PurchaseParams.package(package));
+      final result = await SplashScreen.withoutReplay(
+        () => Purchases.purchase(PurchaseParams.package(package)),
+      );
       _onInfo(result.customerInfo);
     } on PlatformException catch (e) {
       if (PurchasesErrorHelper.getErrorCode(e) ==

@@ -7,6 +7,7 @@ import '../../ui.dart';
 
 import '../resume_builder/resume_model.dart';
 import '../resumes/resume_list_notifier.dart';
+import '../splash/splash_screen.dart';
 import 'billing_service.dart';
 
 /// [reason] says why the user is seeing this, if they did not ask for it.
@@ -130,7 +131,9 @@ class _ProScreenState extends State<ProScreen> {
 
   Future<void> _manage(String url) async {
     try {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      await SplashScreen.withoutReplay(
+        () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      );
     } catch (_) {
       if (mounted) {
         setState(

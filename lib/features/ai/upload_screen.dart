@@ -7,6 +7,7 @@ import '../billing/pro_screen.dart';
 import '../../ui.dart';
 import '../resume_builder/resume_model.dart';
 import '../resumes/resume_actions.dart';
+import '../splash/splash_screen.dart';
 import 'ai_service.dart';
 import 'ai_widgets.dart';
 
@@ -21,9 +22,11 @@ const _maxBytes = 5 * 1024 * 1024;
 /// Returns null if the user picks nothing. Throws [AiFailure].
 Future<Uint8List?> pickResumeFile() async {
   try {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['pdf', 'docx'],
+    final file = await SplashScreen.withoutReplay(
+      () => FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'docx'],
+      ),
     );
     if (file == null) return null;
     if ((await file.length() ?? 0) > _maxBytes) {
