@@ -90,6 +90,7 @@ pw.Page _timeline(_Content c, pw.ThemeData theme) {
           letterSpacing: -0.3,
         ),
       ),
+      ..._jobTitle(c, accent, size: 13),
       if (c.contacts.isNotEmpty) ...[
         pw.SizedBox(height: 4),
         _contactLine(c.contacts, separator: accent),

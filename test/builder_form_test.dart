@@ -94,6 +94,55 @@ void main() {
     expect(results.single!.languages, isEmpty);
   });
 
+  testWidgets('the added fields are saved and shown again', (tester) async {
+    await open(tester);
+    await fillRequired(tester);
+    Future<void> type(String label, String text) =>
+        tester.enterText(field(label), text);
+    await type('Professional Title (e.g. Flutter Developer)', 'Developer');
+    await type('Portfolio, GitHub or Website URL', 'asha.dev');
+    await type('Grade (e.g. CGPA 8.6/10)', 'CGPA 9');
+    await type('Job Location (e.g. Kochi or Remote)', 'Remote');
+    await type('Start Date (e.g. Jan 2022)', 'Jan 2022');
+    await tap(tester, find.text('I currently work here'));
+    await tap(tester, find.text('Add Award'));
+    await type('Award or Achievement', 'Prize');
+    await tap(tester, find.text('Add Activity'));
+    await type('Organization', 'Library');
+    await type('Heading (e.g. Publications)', 'Interests');
+    await type('Content', 'Chess');
+    await save(tester);
+
+    final saved = results.single!;
+    expect(saved.jobTitle, 'Developer');
+    expect(saved.website, 'asha.dev');
+    expect(saved.education.single.grade, 'CGPA 9');
+    final job = saved.experience.single;
+    expect(
+      [job.location, job.start, job.end],
+      ['Remote', 'Jan 2022', presentDate],
+    );
+    expect(saved.awards.single.title, 'Prize');
+    expect(saved.volunteering.single.organization, 'Library');
+    expect([saved.customTitle, saved.customText], ['Interests', 'Chess']);
+
+    await open(tester, resume: saved);
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isTrue,
+    );
+    expect(field('End Date (e.g. Mar 2024)'), findsNothing);
+    await tap(tester, find.text('I currently work here'));
+    await type('End Date (e.g. Mar 2024)', 'May 2024');
+    await save(tester);
+    expect(results.single!.toJson(), {
+      ...saved.toJson(),
+      'experience': [
+        {...job.toJson(), 'end': 'May 2024'},
+      ],
+    });
+  });
+
   testWidgets('removing a job keeps the text of the others', (tester) async {
     await open(tester);
     await fillRequired(tester);

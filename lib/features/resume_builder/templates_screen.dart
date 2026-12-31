@@ -17,6 +17,7 @@ Future<void> openTemplates(BuildContext context) => Navigator.push(
 final _sample = ResumeData(
   title: 'Sample',
   name: 'Alex Sample',
+  jobTitle: 'Product Designer',
   email: 'alex@example.com',
   phone: '555 0100',
   location: 'Example City',
@@ -38,6 +39,8 @@ final _sample = ResumeData(
     Experience(
       company: 'Example Studio',
       role: 'Product Designer',
+      start: 'Mar 2022',
+      end: presentDate,
       description:
           '• Redesigned the checkout together with the support team\n'
           '• Built a shared library of components for three products\n'
@@ -46,6 +49,8 @@ final _sample = ResumeData(
     Experience(
       company: 'Sample Agency',
       role: 'Junior Designer',
+      start: 'Jul 2020',
+      end: 'Feb 2022',
       description:
           '• Designed websites for small businesses\n'
           '• Took over the style guide',

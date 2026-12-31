@@ -107,7 +107,8 @@ class HttpAiService implements AiService {
   Future<void> refreshPlan() =>
       _post<void>('billing/sync', const {}, (json) => json['plan'] as String);
 
-  /// What the AI may see: no name, contact details or link.
+  /// What the AI may see: no name, contact details or link. The custom section
+  /// stays out too, because it may hold the details of references.
   Map<String, dynamic> _content(ResumeData resume) {
     const sections = {
       'summary',
@@ -117,6 +118,9 @@ class HttpAiService implements AiService {
       'projects',
       'certifications',
       'languages',
+      'jobTitle',
+      'awards',
+      'volunteering',
     };
     return resume.toJson()..removeWhere((key, _) => !sections.contains(key));
   }

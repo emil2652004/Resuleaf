@@ -20,9 +20,10 @@ export function unique(keywords) {
 
 /** All the text of a resume, for finding keywords in. */
 export function resumeText(resume) {
-  const parts = [resume.summary, resume.skills];
-  for (const section of ['education', 'experience', 'projects', 'certifications', 'languages']) {
-    for (const entry of resume[section]) parts.push(...Object.values(entry));
+  const parts = [resume.jobTitle ?? '', resume.summary, resume.skills];
+  for (const section of ['education', 'experience', 'projects', 'certifications', 'languages',
+    'awards', 'volunteering']) {
+    for (const entry of resume[section] ?? []) parts.push(...Object.values(entry));
   }
   return parts.join('\n');
 }

@@ -75,6 +75,7 @@ pw.Page _emerald(_Content c, pw.ThemeData theme) {
                     color: _ink,
                   ),
                 ),
+                ..._jobTitle(c, accent),
                 if (c.contacts.isNotEmpty) ...[
                   pw.SizedBox(height: 2),
                   _contactLine(c.contacts, separator: accent),

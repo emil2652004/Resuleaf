@@ -19,44 +19,72 @@ const int freeTemplateCount = 3;
 
 bool isProTemplate(int index) => index >= freeTemplateCount;
 
-class Education {
-  final String institution, degree, year;
+/// Longer headings would not fit the templates.
+const int maxCustomTitle = 60;
 
-  const Education({this.institution = '', this.degree = '', this.year = ''});
+class Education {
+  final String institution, degree, year, grade;
+
+  const Education({
+    this.institution = '',
+    this.degree = '',
+    this.year = '',
+    this.grade = '',
+  });
 
   factory Education.fromJson(Map<String, dynamic> json) => Education(
     institution: json['institution'] as String? ?? '',
     degree: json['degree'] as String? ?? '',
     year: json['year'] as String? ?? '',
+    grade: json['grade'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
     'institution': institution,
     'degree': degree,
     'year': year,
+    'grade': grade,
   };
 
-  bool get isEmpty => _allBlank([institution, degree, year]);
+  bool get isEmpty => _allBlank([institution, degree, year, grade]);
 }
 
-class Experience {
-  final String company, role, description;
+/// The [Experience.end] of a job the person still has.
+const String presentDate = 'Present';
 
-  const Experience({this.company = '', this.role = '', this.description = ''});
+/// A job. The dates are kept as they were typed, for example "Jan 2022".
+class Experience {
+  final String company, role, location, start, end, description;
+
+  const Experience({
+    this.company = '',
+    this.role = '',
+    this.location = '',
+    this.start = '',
+    this.end = '',
+    this.description = '',
+  });
 
   factory Experience.fromJson(Map<String, dynamic> json) => Experience(
     company: json['company'] as String? ?? '',
     role: json['role'] as String? ?? '',
+    location: json['location'] as String? ?? '',
+    start: json['start'] as String? ?? '',
+    end: json['end'] as String? ?? '',
     description: json['description'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
     'company': company,
     'role': role,
+    'location': location,
+    'start': start,
+    'end': end,
     'description': description,
   };
 
-  bool get isEmpty => _allBlank([company, role, description]);
+  bool get isEmpty =>
+      _allBlank([company, role, location, start, end, description]);
 }
 
 class Project {
@@ -99,6 +127,60 @@ class Certification {
   bool get isEmpty => _allBlank([name, issuer, year]);
 }
 
+class Award {
+  final String title, issuer, year, description;
+
+  const Award({
+    this.title = '',
+    this.issuer = '',
+    this.year = '',
+    this.description = '',
+  });
+
+  factory Award.fromJson(Map<String, dynamic> json) => Award(
+    title: json['title'] as String? ?? '',
+    issuer: json['issuer'] as String? ?? '',
+    year: json['year'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+  );
+
+  Map<String, dynamic> toJson() => {
+    'title': title,
+    'issuer': issuer,
+    'year': year,
+    'description': description,
+  };
+
+  bool get isEmpty => _allBlank([title, issuer, year, description]);
+}
+
+class Volunteering {
+  final String role, organization, period, description;
+
+  const Volunteering({
+    this.role = '',
+    this.organization = '',
+    this.period = '',
+    this.description = '',
+  });
+
+  factory Volunteering.fromJson(Map<String, dynamic> json) => Volunteering(
+    role: json['role'] as String? ?? '',
+    organization: json['organization'] as String? ?? '',
+    period: json['period'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+  );
+
+  Map<String, dynamic> toJson() => {
+    'role': role,
+    'organization': organization,
+    'period': period,
+    'description': description,
+  };
+
+  bool get isEmpty => _allBlank([role, organization, period, description]);
+}
+
 class LanguageSkill {
   final String name, level;
 
@@ -122,11 +204,22 @@ class ResumeData {
   final int templateIndex;
 
   final String name, email, phone, location, linkedin, summary, skills;
+
+  /// What the person is, printed under the name.
+  final String jobTitle;
+
+  /// A portfolio, GitHub profile or other web address.
+  final String website;
+
+  /// A section with a heading of the person's own choice.
+  final String customTitle, customText;
   final List<Education> education;
   final List<Experience> experience;
   final List<Project> projects;
   final List<Certification> certifications;
   final List<LanguageSkill> languages;
+  final List<Award> awards;
+  final List<Volunteering> volunteering;
 
   /// A new resume gets a fresh [id] and the current time (UTC) unless given.
   ResumeData({
@@ -147,6 +240,12 @@ class ResumeData {
     this.projects = const [],
     this.certifications = const [],
     this.languages = const [],
+    this.jobTitle = '',
+    this.website = '',
+    this.awards = const [],
+    this.volunteering = const [],
+    this.customTitle = '',
+    this.customText = '',
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now().toUtc(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now().toUtc();
@@ -169,6 +268,12 @@ class ResumeData {
     projects: _list(json['projects'], Project.fromJson),
     certifications: _list(json['certifications'], Certification.fromJson),
     languages: _list(json['languages'], LanguageSkill.fromJson),
+    jobTitle: json['jobTitle'] as String? ?? '',
+    website: json['website'] as String? ?? '',
+    awards: _list(json['awards'], Award.fromJson),
+    volunteering: _list(json['volunteering'], Volunteering.fromJson),
+    customTitle: json['customTitle'] as String? ?? '',
+    customText: json['customText'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -189,6 +294,12 @@ class ResumeData {
     'projects': projects.map((e) => e.toJson()).toList(),
     'certifications': certifications.map((e) => e.toJson()).toList(),
     'languages': languages.map((e) => e.toJson()).toList(),
+    'jobTitle': jobTitle,
+    'website': website,
+    'awards': awards.map((e) => e.toJson()).toList(),
+    'volunteering': volunteering.map((e) => e.toJson()).toList(),
+    'customTitle': customTitle,
+    'customText': customText,
   };
 
   ResumeData copyWith({
@@ -209,6 +320,12 @@ class ResumeData {
     List<Project>? projects,
     List<Certification>? certifications,
     List<LanguageSkill>? languages,
+    String? jobTitle,
+    String? website,
+    List<Award>? awards,
+    List<Volunteering>? volunteering,
+    String? customTitle,
+    String? customText,
   }) => ResumeData(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -227,6 +344,12 @@ class ResumeData {
     projects: projects ?? this.projects,
     certifications: certifications ?? this.certifications,
     languages: languages ?? this.languages,
+    jobTitle: jobTitle ?? this.jobTitle,
+    website: website ?? this.website,
+    awards: awards ?? this.awards,
+    volunteering: volunteering ?? this.volunteering,
+    customTitle: customTitle ?? this.customTitle,
+    customText: customText ?? this.customText,
   );
 }
 

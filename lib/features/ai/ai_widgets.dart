@@ -9,9 +9,10 @@ import 'ai_service.dart';
 
 const aiPrivacyNotice =
     'AI features send the text of your resume, and any job description you '
-    'paste, to our server and on to Google Gemini, an AI service. The name '
-    'and contact fields are not passed on to Google, except when you upload '
-    'a file, which is read as a whole. Our server does not keep your text.\n\n'
+    'paste, to our server and on to Google Gemini, an AI service. The name, '
+    'contact fields and custom section are not passed on to Google, except '
+    'when you upload a file, which is read as a whole. Our server does not '
+    'keep your text.\n\n'
     'AI can make mistakes. Check every suggestion before you use it.';
 
 /// Shows the privacy notice before the first use of AI. Returns false if the

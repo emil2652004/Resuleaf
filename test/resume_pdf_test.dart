@@ -68,6 +68,9 @@ final ResumeData full = ResumeData(
     Experience(
       role: 'Senior Software Engineer',
       company: 'Example Payments',
+      location: 'Remote',
+      start: 'September 2021',
+      end: presentDate,
       description:
           '• Led the move from one large service to eleven small ones, with no '
           'downtime for merchants during the eight months it took.\n'
@@ -77,6 +80,9 @@ final ResumeData full = ResumeData(
     Experience(
       role: 'Software Engineer',
       company: 'Sample Commerce',
+      location: 'Chennai',
+      start: 'September 2019',
+      end: 'September 2021',
       description:
           'Worked on the order system in a team of six.\n\n'
           '* Built the returns flow used by 200 shops.\n'
@@ -88,6 +94,7 @@ final ResumeData full = ResumeData(
       institution: 'Example Institute of Technology',
       degree: 'B.Tech in Computer Science',
       year: '2015 – 2019',
+      grade: 'CGPA 8.6/10',
     ),
   ],
   projects: const [
@@ -125,6 +132,28 @@ final Map<String, ResumeData> cases = {
       ),
     ],
     skills: 'Planning and running workshops for large groups of people, SQL',
+  ),
+  'extras': full.copyWith(
+    jobTitle: 'Senior Backend Developer',
+    website: 'https://github.com/priya-raman-example',
+    awards: const [
+      Award(
+        title: 'Engineer of the Year',
+        issuer: 'Example Payments',
+        year: '2023',
+        description: 'For the move to small services.',
+      ),
+    ],
+    volunteering: const [
+      Volunteering(
+        role: 'Coding mentor',
+        organization: 'Example Library',
+        period: '2020 – 2022',
+        description: '• Taught 40 beginners.',
+      ),
+    ],
+    customTitle: 'Publications, talks and professional memberships of note',
+    customText: '• Ledgers for everyone, Example Conf 2022\nMember of a guild.',
   ),
   'typical': resume(),
   'empty': ResumeData.fromJson({'name': 'Only Name'}),

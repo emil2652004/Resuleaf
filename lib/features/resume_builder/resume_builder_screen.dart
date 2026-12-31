@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui.dart';
@@ -42,12 +43,18 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
   final linkedin = TextEditingController();
   final summary = TextEditingController();
   final skills = TextEditingController();
+  final jobTitle = TextEditingController();
+  final website = TextEditingController();
+  final customTitle = TextEditingController();
+  final customText = TextEditingController();
 
   final List<Map<String, TextEditingController>> education = [];
   final List<Map<String, TextEditingController>> experience = [];
   final List<Map<String, TextEditingController>> projects = [];
   final List<Map<String, TextEditingController>> certifications = [];
   final List<Map<String, TextEditingController>> languages = [];
+  final List<Map<String, TextEditingController>> awards = [];
+  final List<Map<String, TextEditingController>> volunteering = [];
 
   @override
   void initState() {
@@ -64,15 +71,29 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
 
   /// Everything typed. Blank entries and spaces around a text do not count.
   String _typed() {
-    final personal = [name, email, phone, location, linkedin, summary, skills];
+    final texts = [
+      name,
+      jobTitle,
+      email,
+      phone,
+      location,
+      linkedin,
+      website,
+      summary,
+      skills,
+      customTitle,
+      customText,
+    ];
     return jsonEncode([
-      for (final field in personal) field.text.trim(),
+      for (final field in texts) field.text.trim(),
       for (final entries in [
         education,
         experience,
         projects,
         certifications,
         languages,
+        awards,
+        volunteering,
       ])
         [
           for (final entry in entries.map(textOf))
@@ -117,6 +138,10 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
     linkedin.text = resume.linkedin;
     summary.text = resume.summary;
     skills.text = resume.skills;
+    jobTitle.text = resume.jobTitle;
+    website.text = resume.website;
+    customTitle.text = resume.customTitle;
+    customText.text = resume.customText;
 
     education.addAll(resume.education.map((e) => _controllers(e.toJson())));
     experience.addAll(resume.experience.map((e) => _controllers(e.toJson())));
@@ -125,6 +150,10 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       resume.certifications.map((e) => _controllers(e.toJson())),
     );
     languages.addAll(resume.languages.map((e) => _controllers(e.toJson())));
+    awards.addAll(resume.awards.map((e) => _controllers(e.toJson())));
+    volunteering.addAll(
+      resume.volunteering.map((e) => _controllers(e.toJson())),
+    );
   }
 
   Map<String, TextEditingController> _controllers(Map<String, dynamic> values) {
@@ -143,11 +172,17 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
     linkedin.dispose();
     summary.dispose();
     skills.dispose();
+    jobTitle.dispose();
+    website.dispose();
+    customTitle.dispose();
+    customText.dispose();
     _disposeEntries(education);
     _disposeEntries(experience);
     _disposeEntries(projects);
     _disposeEntries(certifications);
     _disposeEntries(languages);
+    _disposeEntries(awards);
+    _disposeEntries(volunteering);
     super.dispose();
   }
 
@@ -161,21 +196,13 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
 
   void addEducation() {
     setState(() {
-      education.add({
-        'institution': TextEditingController(),
-        'degree': TextEditingController(),
-        'year': TextEditingController(),
-      });
+      education.add(_controllers(const Education().toJson()));
     });
   }
 
   void addExperience() {
     setState(() {
-      experience.add({
-        'company': TextEditingController(),
-        'role': TextEditingController(),
-        'description': TextEditingController(),
-      });
+      experience.add(_controllers(const Experience().toJson()));
     });
   }
 
@@ -218,6 +245,12 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
       projects: readEntries(projects, Project.fromJson),
       certifications: readEntries(certifications, Certification.fromJson),
       languages: readEntries(languages, LanguageSkill.fromJson),
+      jobTitle: jobTitle.text.trim(),
+      website: website.text.trim(),
+      awards: readEntries(awards, Award.fromJson),
+      volunteering: readEntries(volunteering, Volunteering.fromJson),
+      customTitle: customTitle.text.trim(),
+      customText: customText.text.trim(),
     );
 
     Navigator.pop(context, result);
@@ -262,7 +295,12 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
               _disposeEntries([entry]);
             },
             children: [
-              for (final k in labels.keys) field(labels[k]!, entries[i][k]!),
+              for (final k in labels.keys)
+                field(
+                  labels[k]!,
+                  entries[i][k]!,
+                  maxLines: k == 'description' ? 3 : 1,
+                ),
             ],
           ),
         ),
@@ -330,6 +368,10 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                 section('Personal Information', Icons.person_outline, appBlue, [
                   field('Full Name', name, required: true),
                   field(
+                    'Professional Title (e.g. Flutter Developer)',
+                    jobTitle,
+                  ),
+                  field(
                     'Email Address',
                     email,
                     keyboard: TextInputType.emailAddress,
@@ -343,6 +385,7 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                   ),
                   field('Location', location),
                   field('LinkedIn Profile URL', linkedin),
+                  field('Portfolio, GitHub or Website URL', website),
                 ]),
 
                 section('Professional Summary', Icons.subject, appPurple, [
@@ -379,7 +422,8 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                       children: [
                         field('Institution', entry['institution']!),
                         field('Degree / Qualification', entry['degree']!),
-                        field('Graduation Year', entry['year']!),
+                        field('Year (e.g. 2022 – 2026)', entry['year']!),
+                        field('Grade (e.g. CGPA 8.6/10)', entry['grade']!),
                       ],
                     );
                   }),
@@ -400,6 +444,11 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                         children: [
                           field('Company Name', entry['company']!),
                           field('Job Title', entry['role']!),
+                          field(
+                            'Job Location (e.g. Kochi or Remote)',
+                            entry['location']!,
+                          ),
+                          ...jobDates(entry),
                           field(
                             'Responsibilities and achievements',
                             entry['description']!,
@@ -462,6 +511,40 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
                   languages,
                   {'name': 'Language', 'level': 'Proficiency (e.g. Fluent)'},
                 ),
+                optionalSection(
+                  'Awards & Achievements',
+                  'Award',
+                  Icons.emoji_events_outlined,
+                  appPurple,
+                  awards,
+                  {
+                    'title': 'Award or Achievement',
+                    'issuer': 'Awarded By',
+                    'year': 'Year',
+                    'description': 'Description',
+                  },
+                ),
+                optionalSection(
+                  'Volunteering & Activities',
+                  'Activity',
+                  Icons.volunteer_activism_outlined,
+                  appGreen,
+                  volunteering,
+                  {
+                    'role': 'Role',
+                    'organization': 'Organization',
+                    'period': 'Dates (e.g. 2023 – 2024)',
+                    'description': 'Description',
+                  },
+                ),
+                section('Custom Section', Icons.post_add, appBlue, [
+                  field(
+                    'Heading (e.g. Publications)',
+                    customTitle,
+                    maxLength: maxCustomTitle,
+                  ),
+                  field('Content', customText, maxLines: 4),
+                ]),
 
                 const SizedBox(height: 8),
                 AppButton(
@@ -475,6 +558,35 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
         ),
       ),
     );
+  }
+
+  /// When a job started and ended. A job the person still has ends at
+  /// [presentDate].
+  List<Widget> jobDates(Map<String, TextEditingController> entry) {
+    final end = entry['end']!;
+    final current = end.text.trim().toLowerCase() == presentDate.toLowerCase();
+    return [
+      field('Start Date (e.g. Jan 2022)', entry['start']!),
+      if (!current) field('End Date (e.g. Mar 2024)', end),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        // The card behind it would hide the tap effect.
+        child: Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            value: current,
+            onChanged: (value) =>
+                setState(() => end.text = value == true ? presentDate : ''),
+            title: const Text(
+              'I currently work here',
+              style: TextStyle(fontSize: 14),
+            ),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+      ),
+    ];
   }
 
   /// One part of the form in a card.
@@ -509,6 +621,7 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
     String label,
     TextEditingController controller, {
     int maxLines = 1,
+    int? maxLength,
     bool required = false,
     TextInputType keyboard = TextInputType.text,
   }) {
@@ -518,6 +631,9 @@ class _ResumeBuilderScreenState extends State<ResumeBuilderScreen> {
         controller: controller,
         maxLines: maxLines,
         keyboardType: keyboard,
+        inputFormatters: [
+          if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
+        ],
         style: const TextStyle(fontSize: 14),
         validator: required
             ? (value) => value == null || value.trim().isEmpty

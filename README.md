@@ -6,7 +6,9 @@ to a job. It is built with Flutter, with a small Node.js backend and Supabase.
 
 ## Features
 
-- **Resume builder** with a preview and PDF export.
+- **Resume builder** with a preview and PDF export. It covers work, education,
+  skills, projects, certifications, languages, awards, volunteering and a
+  section of your own.
 - **Eight templates:** Professional, Modern Blue and Minimal are free.
   Executive, Slate, Timeline, Coral and Emerald need Pro.
 - **AI Writer:** improves your summary and job descriptions.

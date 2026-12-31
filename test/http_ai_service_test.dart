@@ -18,6 +18,11 @@ void main() {
     'phone': '9876543210',
     'location': 'Kochi',
     'linkedin': 'linkedin.com/in/asha',
+    'website': 'asha.dev',
+    'customText': 'Reference: Ravi, 555 0100',
+    'awards': [
+      {'title': 'Hackathon winner'},
+    ],
     'summary': 'Developer',
     'skills': 'SQL',
   });
@@ -75,11 +80,14 @@ void main() {
       resume.phone,
       resume.location,
       resume.linkedin,
+      resume.website,
+      resume.customText,
       resume.title,
     ]) {
       expect(body, isNot(contains(private)));
     }
     expect(body, contains('Developer'));
+    expect(body, contains('Hackathon winner'));
   });
 
   test('an uploaded file becomes a new resume', () async {

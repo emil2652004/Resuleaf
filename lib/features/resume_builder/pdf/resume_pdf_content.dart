@@ -20,7 +20,7 @@ const _bodyStyle = pw.TextStyle(
   color: _bodyColor,
 );
 
-/// One job, degree, project or certification.
+/// One job, degree, project, certification, award or activity.
 class _Entry {
   _Entry(String title, String subtitle, [this.meta = '', this.body = ''])
     // Without a title, the next line takes its place.
@@ -77,16 +77,29 @@ class _Content {
         if (r.phone.trim().isNotEmpty) _Contact(r.phone.trim()),
         if (r.location.trim().isNotEmpty) _Contact(r.location.trim()),
         if (r.linkedin.trim().isNotEmpty) _Contact.web(r.linkedin.trim()),
+        if (r.website.trim().isNotEmpty) _Contact.web(r.website.trim()),
       ],
+      jobTitle = r.jobTitle.trim(),
       summary = r.summary.trim(),
       skills = _filled(r.skills.split(RegExp(r'[,;\n]'))),
       experience = [
         for (final e in r.experience)
-          if (!e.isEmpty) _Entry(e.role, e.company, '', e.description),
+          if (!e.isEmpty)
+            _Entry(
+              e.role,
+              _filled([e.company, e.location]).join(' • '),
+              _filled([e.start, e.end]).join(' – '),
+              e.description,
+            ),
       ],
       education = [
         for (final e in r.education)
-          if (!e.isEmpty) _Entry(e.degree, e.institution, e.year.trim()),
+          if (!e.isEmpty)
+            _Entry(
+              e.degree,
+              _filled([e.institution, e.grade]).join(' • '),
+              e.year.trim(),
+            ),
       ],
       projects = [
         for (final p in r.projects)
@@ -99,12 +112,27 @@ class _Content {
       languages = [
         for (final l in r.languages)
           if (!l.isEmpty) _filled([l.name, l.level]).join(' – '),
-      ];
+      ],
+      awards = [
+        for (final a in r.awards)
+          if (!a.isEmpty)
+            _Entry(a.title, a.issuer, a.year.trim(), a.description),
+      ],
+      volunteering = [
+        for (final v in r.volunteering)
+          if (!v.isEmpty)
+            _Entry(v.role, v.organization, v.period.trim(), v.description),
+      ],
+      customTitle = r.customTitle.trim().isEmpty
+          ? 'Additional Information'
+          : r.customTitle.trim(),
+      customText = r.customText.trim();
 
-  final String name, summary;
+  final String name, jobTitle, summary, customTitle, customText;
   final List<_Contact> contacts;
   final List<String> skills, languages;
   final List<_Entry> experience, education, projects, certifications;
+  final List<_Entry> awards, volunteering;
 
   /// The first letters of the first and last name.
   String get initials {
@@ -154,8 +182,12 @@ List<pw.Widget> _sections(
       ...section('Skills', (skills ?? _inlineList)(c.skills)),
     ...entrySection('Projects', c.projects),
     ...entrySection('Certifications', c.certifications),
+    ...entrySection('Awards', c.awards),
+    ...entrySection('Volunteering', c.volunteering),
     if (showLanguages && c.languages.isNotEmpty)
       ...section('Languages', _inlineList(c.languages)),
+    if (c.customText.isNotEmpty)
+      ...section(c.customTitle, _paragraphs(c.customText, accent)),
   ];
 }
 
@@ -235,7 +267,7 @@ pw.Widget _entryHeader(_Entry entry, PdfColor accent) {
           if (entry.meta.isNotEmpty) ...[
             pw.SizedBox(width: 12),
             pw.ConstrainedBox(
-              constraints: const pw.BoxConstraints(maxWidth: 130),
+              constraints: const pw.BoxConstraints(maxWidth: 160),
               child: pw.Padding(
                 padding: const pw.EdgeInsets.only(top: 1.5),
                 child: pw.Text(
@@ -438,6 +470,24 @@ pw.Widget _name(
     );
   },
 );
+
+/// The professional title, to go under the name. Nothing if there is none.
+List<pw.Widget> _jobTitle(
+  _Content c,
+  PdfColor color, {
+  double size = 12,
+  pw.TextAlign align = pw.TextAlign.left,
+}) => [
+  if (c.jobTitle.isNotEmpty) ...[
+    pw.SizedBox(height: 2),
+    pw.Text(
+      c.jobTitle,
+      textAlign: align,
+      maxLines: 3,
+      style: pw.TextStyle(fontSize: size, color: color),
+    ),
+  ],
+];
 
 /// The name and page number, if there is more than one page. The height is
 /// always the same, because the page count is not known during layout.

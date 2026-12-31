@@ -63,6 +63,7 @@ pw.Page _executive(_Content c, pw.ThemeData theme) {
                 letterSpacing: 0.3,
               ),
             ),
+            ..._jobTitle(c, gold, size: 13),
             if (c.contacts.isNotEmpty) ...[
               pw.SizedBox(height: 6),
               _contactLine(

@@ -52,6 +52,7 @@ pw.Page _professional(_Content c, pw.ThemeData theme) {
               ),
               align: pw.TextAlign.center,
             ),
+            ..._jobTitle(c, _bodyColor, align: pw.TextAlign.center),
             if (c.contacts.isNotEmpty) ...[
               pw.SizedBox(height: 4),
               _contactLine(c.contacts, centered: true),

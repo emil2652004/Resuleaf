@@ -17,12 +17,16 @@ pw.Page _minimal(_Content c, pw.ThemeData theme) {
     _beside(
       pw.Padding(
         padding: const pw.EdgeInsets.only(top: 1.5),
-        child: pw.Text(
-          title.toUpperCase(),
-          style: const pw.TextStyle(
-            fontSize: 8.5,
-            color: _quiet,
-            letterSpacing: 1,
+        // A long heading continues below, not in the text column.
+        child: pw.SizedBox(
+          width: gutter - 10,
+          child: pw.Text(
+            title.toUpperCase(),
+            style: const pw.TextStyle(
+              fontSize: 8.5,
+              color: _quiet,
+              letterSpacing: 1,
+            ),
           ),
         ),
       ),
@@ -41,6 +45,7 @@ pw.Page _minimal(_Content c, pw.ThemeData theme) {
         c.name,
         const pw.TextStyle(fontSize: 30, color: _ink, letterSpacing: -0.4),
       ),
+      ..._jobTitle(c, _quiet),
       if (c.contacts.isNotEmpty) ...[
         pw.SizedBox(height: 4),
         _contactLine(c.contacts),

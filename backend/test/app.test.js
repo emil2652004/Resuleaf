@@ -104,8 +104,24 @@ test('unexpected errors are generic, and logs hold no text or token', async () =
   expect(JSON.stringify([body, logs])).not.toMatch(/SECRETTEXT|goodTOKEN/);
 });
 
+test('the AI sees job dates and awards, but not the custom section', async () => {
+  const { app, calls } = testApp({ answers: [{ summary: 's', skills: ['Rust'], missingSkills: [] }] });
+  const { body } = await post(app, '/ai/tailor', {
+    resume: resume({
+      experience: [{ company: 'Acme', role: 'Dev', location: 'PRIVATE', start: 'Jan 2022', end: 'Present', description: '' }],
+      awards: [{ title: 'Rust prize', issuer: '', year: '2023', description: '' }],
+      customText: 'PRIVATE',
+    }),
+    jobDescription: 'We are looking for a developer who knows Rust.',
+  }).expect(200);
+  // Known from the award alone.
+  expect(body.skills).toEqual(['Rust']);
+  expect(calls[0].data.resume.experience[0]).toMatchObject({ start: 'Jan 2022', end: 'Present' });
+  expect(JSON.stringify(calls[0].data)).not.toContain('PRIVATE');
+});
+
 test('uploads: a PDF is parsed; other and oversized files are refused', async () => {
-  const empty = { name: '', email: '', phone: '', location: '', linkedin: '', summary: '', education: [], experience: [], projects: [], certifications: [], languages: [] };
+  const empty = { name: '', email: '', phone: '', location: '', linkedin: '', summary: '', education: [], experience: [], projects: [], certifications: [], languages: [], jobTitle: '', website: '', awards: [], volunteering: [], customTitle: '', customText: '' };
   const { app, calls, state } = testApp({ answers: [{ ...empty, name: 'Asha', skills: ['SQL', 'Go'] }] });
   const upload = (buffer, name) => request(app).post('/parse/resume')
     .set('Authorization', 'Bearer good').attach('file', buffer, name);

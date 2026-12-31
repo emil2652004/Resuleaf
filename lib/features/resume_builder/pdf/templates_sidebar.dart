@@ -135,6 +135,7 @@ pw.Page _sidebarPage(
     footer: _footer(c),
     build: (context) => [
       name,
+      ..._jobTitle(c, look.accent, size: 13),
       ..._sections(
         c,
         section: section,
@@ -178,12 +179,14 @@ pw.Page _modern(_Content c, pw.ThemeData theme) {
         children: [
           pw.Container(width: 4, height: 14, color: accent),
           pw.SizedBox(width: 8),
-          pw.Text(
-            title,
-            style: pw.TextStyle(
-              fontSize: 13,
-              fontWeight: pw.FontWeight.bold,
-              color: _ink,
+          pw.Expanded(
+            child: pw.Text(
+              title,
+              style: pw.TextStyle(
+                fontSize: 13,
+                fontWeight: pw.FontWeight.bold,
+                color: _ink,
+              ),
             ),
           ),
         ],
@@ -223,13 +226,16 @@ pw.Page _slate(_Content c, pw.ThemeData theme) {
       pw.SizedBox(height: 16),
       pw.Row(
         children: [
-          pw.Text(
-            title.toUpperCase(),
-            style: pw.TextStyle(
-              fontSize: 10.5,
-              fontWeight: pw.FontWeight.bold,
-              color: slate,
-              letterSpacing: 1.6,
+          pw.ConstrainedBox(
+            constraints: const pw.BoxConstraints(maxWidth: 270),
+            child: pw.Text(
+              title.toUpperCase(),
+              style: pw.TextStyle(
+                fontSize: 10.5,
+                fontWeight: pw.FontWeight.bold,
+                color: slate,
+                letterSpacing: 1.6,
+              ),
             ),
           ),
           pw.SizedBox(width: 10),

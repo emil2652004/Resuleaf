@@ -79,17 +79,27 @@ export async function extractText(buffer, { timeoutMs = TIMEOUT_MS } = {}) {
 const text = z.string();
 const parsedResume = z.object({
   name: text,
+  jobTitle: text,
   email: text,
   phone: text,
   location: text,
   linkedin: text,
+  website: text,
   summary: text,
   skills: z.array(text),
-  education: z.array(z.object({ institution: text, degree: text, year: text })),
-  experience: z.array(z.object({ company: text, role: text, description: text })),
+  education: z.array(z.object({ institution: text, degree: text, year: text, grade: text })),
+  experience: z.array(z.object({
+    company: text, role: text, location: text, start: text, end: text, description: text,
+  })),
   projects: z.array(z.object({ title: text, link: text, description: text })),
   certifications: z.array(z.object({ name: text, issuer: text, year: text })),
   languages: z.array(z.object({ name: text, level: text })),
+  awards: z.array(z.object({ title: text, issuer: text, year: text, description: text })),
+  volunteering: z.array(z.object({
+    role: text, organization: text, period: text, description: text,
+  })),
+  customTitle: text,
+  customText: text,
 });
 
 function clip(value) {
@@ -103,12 +113,16 @@ export async function parseResume(generate, documentText) {
   const answer = await generate({
     instructions: `You copy the content of a resume into fields.
 Copy the wording exactly; do not improve or summarise it. Use an empty string or an empty list for anything the resume does not have.
-An experience "description" has one line per bullet point, without bullet characters. Put the dates of a job on the first line of its description, because there is no field for them.
-"year" is the year or period as written.`,
+An experience "description" has one line per bullet point, without bullet characters.
+"start" and "end" are the dates of a job as written. "end" is exactly "Present" if the person still works there.
+"year" and "period" are the year or period as written. "grade" is a GPA, CGPA, percentage or class, with its label.
+"jobTitle" is the professional title written near the name, not the title of a job. "website" is a portfolio, GitHub or other personal web address, not LinkedIn.
+"customTitle" and "customText" are for a section that fits no other field, such as publications or interests: its heading, and its content with one line per item. If there are several, use "Additional Information" as the heading and start each part of the content with its own heading on a line.`,
     data: { documentText },
     schema: parsedResume,
   });
   // The app keeps skills as one comma-separated text.
-  const { skills, ...rest } = clip(answer);
-  return { ...rest, skills: skills.filter(Boolean).join(', ') };
+  const { skills, customTitle, ...rest } = clip(answer);
+  // The app's own limit for this heading.
+  return { ...rest, customTitle: customTitle.slice(0, 60), skills: skills.filter(Boolean).join(', ') };
 }

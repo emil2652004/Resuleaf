@@ -60,7 +60,8 @@ up), `rate_limited`, and `ai_busy`, `ai_timeout` or `ai_failed` (not counted).
   its products.** Turn on billing for the Gemini project before real users send
   resumes.
 - Email, phone and name are not sent to Gemini, except by `/parse/resume`, which
-  has to read the whole document.
+  has to read the whole document. The custom section and the location of a job
+  are not sent either.
 
 ## Payments
 

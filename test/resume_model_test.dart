@@ -13,13 +13,32 @@ ResumeData sample() => ResumeData(
   linkedin: 'linkedin.com/in/zoe',
   summary: 'Line one\nLine two • ₹',
   skills: 'Dart, SQL',
-  education: const [Education(institution: 'MIT', degree: 'BSc', year: '2025')],
+  education: const [
+    Education(institution: 'MIT', degree: 'BSc', year: '2025', grade: '9.1'),
+  ],
   experience: const [
-    Experience(company: 'Acme', role: 'Dev', description: 'Built things'),
+    Experience(
+      company: 'Acme',
+      role: 'Dev',
+      location: 'Remote',
+      start: 'Jan 2022',
+      end: presentDate,
+      description: 'Built things',
+    ),
   ],
   projects: const [Project(title: 'App', link: 'x.dev', description: 'd')],
   certifications: const [Certification(name: 'C', issuer: 'I', year: '2024')],
   languages: const [LanguageSkill(name: 'English', level: 'Fluent')],
+  jobTitle: 'Developer',
+  website: 'zoe.dev',
+  awards: const [
+    Award(title: 'Prize', issuer: 'I', year: '2023', description: 'd'),
+  ],
+  volunteering: const [
+    Volunteering(role: 'Mentor', organization: 'O', period: '2022'),
+  ],
+  customTitle: 'Interests',
+  customText: 'Chess',
 );
 
 /// Goes through an encoded string, as saving to disk would.
