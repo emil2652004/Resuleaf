@@ -27,7 +27,7 @@ services:
       - key: REVENUECAT_ALLOW_SANDBOX
         value: "false"
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "3"
       # The free plan has 512 MB of memory and a tenth of a processor.
       - key: MAX_FILE_READS
         value: "1"
